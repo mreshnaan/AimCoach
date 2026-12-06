@@ -17,6 +17,15 @@ pub struct ClipRow {
     pub json: String,
 }
 
+#[derive(Serialize, Debug, Default, PartialEq)]
+pub struct ClipTotals {
+    pub clips: u64,
+    pub kills: u64,
+    pub headshots: u64,
+    pub deaths: u64,
+    pub shots: i64,
+}
+
 pub struct Clips<'a>(pub(crate) &'a Connection);
 
 const COLUMNS: &str = "key, recorded_at, duration, kills, deaths, headshots, shots, killer_agent, json";
@@ -47,6 +56,16 @@ impl Clips<'_> {
         let mut stmt = self.0.prepare("SELECT key FROM clips")?;
         let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Totals over every clip, computed in SQLite.
+    pub fn totals(&self) -> Result<ClipTotals> {
+        Ok(self.0.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(kills), 0), COALESCE(SUM(headshots), 0), COALESCE(SUM(deaths), 0),
+                    COALESCE(SUM(shots), 0) FROM clips",
+            [],
+            |r| Ok(ClipTotals { clips: r.get(0)?, kills: r.get(1)?, headshots: r.get(2)?, deaths: r.get(3)?, shots: r.get(4)? }),
+        )?)
     }
 
     pub fn count(&self) -> Result<usize> {

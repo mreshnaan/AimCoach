@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app_settings;
+mod clip_import;
 mod clip_row;
 mod commands;
 mod error;
@@ -34,6 +35,7 @@ fn main() {
             train::save_test,
             train::save_drill,
             clips::clips,
+            clips::clip_totals,
             clips::analyse_clips,
             clips::import_analysis_dir,
             settings::get_settings,

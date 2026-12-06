@@ -12,7 +12,7 @@ use rusqlite::Connection;
 
 use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, settings::Settings, tests::Tests};
 
-pub use repo::clips::ClipRow;
+pub use repo::clips::{ClipRow, ClipTotals};
 pub use repo::logs::LogRow;
 
 /// Settings keys used by the coach.
@@ -38,6 +38,8 @@ impl Store {
 
     fn with(mut conn: Connection) -> Result<Store> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        // with WAL, NORMAL is crash-safe and avoids a disk sync on every write
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         schema::migrate(&mut conn)?;
         Ok(Store { conn })

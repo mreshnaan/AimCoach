@@ -75,7 +75,18 @@ pub fn analyse_all(clips: Vec<PathBuf>, opts: &RunOptions, mut on_event: impl Fn
     Ok(())
 }
 
+/// Analysis yields to the game and the UI: worker threads run below normal priority.
+fn lower_thread_priority() {
+    #[cfg(windows)]
+    // SAFETY: plain Win32 call on the calling thread's own pseudo-handle.
+    unsafe {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL};
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    }
+}
+
 fn worker(queue: &Mutex<VecDeque<PathBuf>>, tx: &mpsc::Sender<RunEvent>, opts: &RunOptions, threads: usize) {
+    lower_thread_priority();
     let mut ocr = match Ocr::new(&opts.models, threads) {
         Ok(o) => o,
         Err(e) => {

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AppNav, type Tab } from '@/components/AppNav';
 import { Placeholder } from '@/components/Placeholder';
 import { Toaster } from '@/components/ui/sonner';
+import { ClipsPage } from '@/features/clips/ClipsPage';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
@@ -23,7 +24,7 @@ const PAGES: Record<TabId, () => ReactNode> = {
   train: () => <TrainPage />,
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,
-  clips: () => <Placeholder title="Clips" />,
+  clips: () => <ClipsPage />,
   settings: () => <Placeholder title="Settings" />,
 };
 

@@ -1,15 +1,15 @@
 //! Clips screen: analysed clips, analysing new ones in the background, importing saved results.
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
-use analyzer::clip::ClipResult;
 use analyzer::clips::{clip_key, find};
 use analyzer::runner::{self, RunEvent, RunOptions};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State as Tauri};
 
 use crate::app_settings::AppSettings;
+use crate::clip_import;
 use crate::clip_row::clip_row;
 use crate::error::CmdResult;
 use crate::state::AppState;
@@ -47,6 +47,11 @@ pub fn clips(app: Tauri<AppState>, limit: usize) -> CmdResult<Vec<ClipSummary>> 
         key: r.key, recorded_at: r.recorded_at, duration: r.duration, kills: r.kills, deaths: r.deaths,
         headshots: r.headshots, shots: r.shots, killer_agent: r.killer_agent,
     }).collect())
+}
+
+#[tauri::command]
+pub fn clip_totals(app: Tauri<AppState>) -> CmdResult<store::ClipTotals> {
+    Ok(app.store().clips().totals()?)
 }
 
 /// Starts analysing clips that are not in the database yet. Returns how many; progress comes as events.
@@ -103,21 +108,14 @@ fn run(handle: AppHandle, todo: Vec<PathBuf>, opts: RunOptions) {
     emit(Progress { done, total, clip: String::new(), error: outcome.err().map(|e| format!("{e:#}")), finished: true });
 }
 
-/// Imports saved analyser results (`*.json`) from a folder, default: the app's own analysis folder.
+/// Imports saved analyser results (`*.json`) from a folder, default: every folder that may hold results.
 /// Returns how many clips were imported.
 #[tauri::command]
 pub fn import_analysis_dir(app: Tauri<AppState>, dir: Option<String>) -> CmdResult<usize> {
-    let dir = dir.map(PathBuf::from).unwrap_or_else(|| app.paths.analysis.clone());
+    let dirs = match dir {
+        Some(d) => vec![PathBuf::from(d)],
+        None => clip_import::known_dirs(&app.paths.analysis),
+    };
     let store = app.store();
-    let mut n = 0;
-    for path in json_files(&dir)? {
-        let result: ClipResult = serde_json::from_str(&std::fs::read_to_string(&path)?)?;
-        store.clips().upsert(&clip_row(&result)?)?;
-        n += 1;
-    }
-    Ok(n)
-}
-
-fn json_files(dir: &Path) -> anyhow::Result<Vec<PathBuf>> {
-    Ok(std::fs::read_dir(dir)?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect())
+    Ok(dirs.iter().try_fold(0, |n, d| clip_import::import_dir(&store, d).map(|k| n + k))?)
 }

@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
-  AppSettings, ClipSummary, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, SavedDrill, SavedTest, Streak, WeekDay,
+  AppSettings, ClipSummary, ClipTotals, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, SavedDrill, SavedTest, Streak, WeekDay,
 } from '@/lib/types';
 
 export const ANALYSIS_PROGRESS = 'analysis-progress';
@@ -26,6 +26,7 @@ export const api = {
   saveDrill: (drill: DrillId, raw: RawDrills) => invoke<SavedDrill>('save_drill', { drill, raw }),
 
   clips: (limit: number) => invoke<ClipSummary[]>('clips', { limit }),
+  clipTotals: () => invoke<ClipTotals>('clip_totals'),
   analyseClips: () => invoke<number>('analyse_clips'),
   importAnalysisDir: (dir?: string) => invoke<number>('import_analysis_dir', { dir: dir ?? null }),
 

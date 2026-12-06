@@ -74,3 +74,6 @@ export interface AppError { message: string }
 export interface SavedTest { skills: Skills; overall: number; rank: Rank; previous: number | null; ranks: Rank[] }
 /** A saved single drill run. `bestBefore` 0 = first run. */
 export interface SavedDrill { score: number; rank: Rank; bestBefore: number }
+
+/** Totals over every analysed clip (computed in SQLite). */
+export interface ClipTotals { clips: number; kills: number; headshots: number; deaths: number; shots: number }

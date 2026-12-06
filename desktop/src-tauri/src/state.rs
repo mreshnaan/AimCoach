@@ -18,6 +18,7 @@ impl AppState {
     pub fn open(paths: Paths) -> anyhow::Result<AppState> {
         let mut store = Store::open(&paths.db)?;
         crate::sample_cleanup::clear_sample(&mut store)?;
+        crate::clip_import::import_existing(&store, &paths.analysis)?;
         Ok(AppState { store: Mutex::new(store), paths, analysing: AtomicBool::new(false) })
     }
 

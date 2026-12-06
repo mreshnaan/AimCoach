@@ -28,7 +28,9 @@ fn command(exe: &Path) -> Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console flashing up from the desktop app
+        // CREATE_NO_WINDOW (no console flashing up from the desktop app) | BELOW_NORMAL_PRIORITY_CLASS (never
+        // slow the game down while clips are analysed)
+        c.creation_flags(0x0800_0000 | 0x0000_4000);
     }
     c
 }
