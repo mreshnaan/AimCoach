@@ -41,7 +41,9 @@
   --border: var(--line);
   --input: var(--line);
   --ring: var(--teal);
-  --chart-1: var(--teal);
+  /* chart line: the theme teal nudged to pass the dataviz validator on each surface */
+  --chart-line: light-dark(#008f87, #22b3ac);
+  --chart-1: var(--chart-line);
   --chart-2: var(--red);
   --chart-3: var(--mute);
   --chart-4: var(--wall);

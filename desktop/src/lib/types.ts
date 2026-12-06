@@ -49,7 +49,9 @@ export interface PlanDay { date: string; plan: DayPlan; done: string[] }
 export interface WeekDay { date: string; focus: string; trained: boolean }
 export interface Streak { days: [string, number][]; trainingDays: number; current: number }
 
-export interface Progress { tests: AimTest[]; drills: DrillRun[]; logs: AimlabLog[]; tasks: string[] }
+export interface TestRow extends AimTest { overall: number }
+export interface LogRow extends AimlabLog { id: number }
+export interface Progress { tests: TestRow[]; drills: DrillRun[]; logs: LogRow[]; tasks: string[]; ranks: Rank[] }
 
 export interface ClipSummary {
   key: string;

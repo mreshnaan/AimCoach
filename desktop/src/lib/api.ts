@@ -18,7 +18,9 @@ export const api = {
   setDone: (date: string, blockId: string, done: boolean) => invoke<void>('set_done', { date, blockId, done }),
 
   progress: () => invoke<Progress>('progress'),
-  addLog: (task: string, score: number) => invoke<void>('add_log', { task, score }),
+  /** Resolves to the task's best score before this run (0 = first run). */
+  addLog: (task: string, score: number, date?: string) => invoke<number>('add_log', { task, score, date: date ?? null }),
+  deleteLog: (id: number) => invoke<boolean>('delete_log', { id }),
 
   saveTest: (raw: RawDrills) => invoke<AimTest>('save_test', { raw }),
   saveDrill: (drill: DrillId, raw: RawDrills) => invoke<number>('save_drill', { drill, raw }),

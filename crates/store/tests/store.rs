@@ -65,6 +65,18 @@ fn each_table_adds_and_lists() {
 }
 
 #[test]
+fn logs_can_be_deleted_by_id() {
+    let store = Store::open_in_memory().unwrap();
+    let log = |score| AimlabLog { d: "2026-12-01".into(), task: "Gridshot".into(), score };
+    let first = store.logs().add(&log(1)).unwrap();
+    store.logs().add(&log(2)).unwrap();
+    assert!(store.logs().delete(first).unwrap());
+    assert!(!store.logs().delete(first).unwrap());
+    let rows = store.logs().rows().unwrap();
+    assert_eq!((rows.len(), rows[0].log.score), (1, 2));
+}
+
+#[test]
 fn upserting_a_clip_key_twice_keeps_one_row() {
     let store = Store::open_in_memory().unwrap();
     store.clips().upsert(&clip("Valorant_12-1-2026_20-0-0-0", 1)).unwrap();

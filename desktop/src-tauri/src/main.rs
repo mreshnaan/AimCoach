@@ -29,6 +29,7 @@ fn main() {
             plan::set_done,
             progress::progress,
             progress::add_log,
+            progress::delete_log,
             train::save_test,
             train::save_drill,
             clips::clips,

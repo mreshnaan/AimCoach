@@ -13,6 +13,7 @@ use rusqlite::Connection;
 use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, settings::Settings, tests::Tests};
 
 pub use repo::clips::ClipRow;
+pub use repo::logs::LogRow;
 
 /// Settings keys used by the coach.
 pub const MATCH_STATS: &str = "match_stats";
@@ -72,7 +73,7 @@ impl Store {
         let (tests, drills, logs, done, settings) = (Tests(&tx), Drills(&tx), Logs(&tx), Done(&tx), Settings(&tx));
         state.tests.iter().try_for_each(|t| tests.add(t))?;
         state.drills.iter().try_for_each(|d| drills.add(d))?;
-        state.logs.iter().try_for_each(|l| logs.add(l))?;
+        state.logs.iter().try_for_each(|l| logs.add(l).map(drop))?;
         for (day, blocks) in &state.done {
             blocks.iter().try_for_each(|b| done.set(day, b, true))?;
         }

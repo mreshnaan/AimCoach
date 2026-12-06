@@ -5,6 +5,7 @@ import { Placeholder } from '@/components/Placeholder';
 import { Toaster } from '@/components/ui/sonner';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { PlanPage } from '@/features/plan/PlanPage';
+import { ProgressPage } from '@/features/progress/ProgressPage';
 import { useNav, type TabId } from '@/stores/useNav';
 
 const TABS = [
@@ -20,7 +21,7 @@ const PAGES: Record<TabId, () => ReactNode> = {
   coach: () => <CoachPage />,
   train: () => <Placeholder title="Train" />,
   plan: () => <PlanPage />,
-  progress: () => <Placeholder title="Progress" />,
+  progress: () => <ProgressPage />,
   clips: () => <Placeholder title="Clips" />,
   settings: () => <Placeholder title="Settings" />,
 };
