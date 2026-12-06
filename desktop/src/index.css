@@ -1,0 +1,98 @@
+/* Theme: the browser app's palette (app/css/style.css) as shadcn tokens.
+   Range concrete ground, ink, target red for mistakes, crosshair teal for progress.
+   Light and dark follow Windows (light-dark()); Chakra Petch for display and numbers, Inter for text. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/chakra-petch/700.css';
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ecebe6, #121519);
+  --panel: light-dark(#ffffff, #1b2026);
+  --line: light-dark(#d6d3cb, #2c333b);
+  --ink: light-dark(#15181c, #e9ebee);
+  --mute: light-dark(#5b6168, #9aa3ad);
+  --red: light-dark(#d62f3a, #ff5a63);
+  --teal: light-dark(#0c8a85, #2cc2bb);
+  --wall: light-dark(#c9c5ba, #2a3038);
+  --range: light-dark(#dedbd2, #181d22);
+
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --primary: var(--red);
+  --primary-foreground: #ffffff;
+  --secondary: var(--range);
+  --secondary-foreground: var(--ink);
+  --muted: var(--range);
+  --muted-foreground: var(--mute);
+  --accent: var(--range);
+  --accent-foreground: var(--ink);
+  --destructive: var(--red);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--teal);
+  --chart-1: var(--teal);
+  --chart-2: var(--red);
+  --chart-3: var(--mute);
+  --chart-4: var(--wall);
+  --chart-5: var(--ink);
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Chakra Petch', 'Inter', sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-teal: var(--teal);
+  --color-red: var(--red);
+  --color-wall: var(--wall);
+  --color-range: var(--range);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-heading tracking-tight;
+  }
+}

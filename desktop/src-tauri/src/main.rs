@@ -1,0 +1,43 @@
+//! Aim Coach desktop app: Tauri shell around the coach, the store and the clip analyser.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod app_settings;
+mod clip_row;
+mod commands;
+mod error;
+mod paths;
+mod state;
+
+use tauri::Manager;
+
+use commands::{clips, coach, plan, progress, settings, train};
+
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let paths = paths::Paths::resolve(app.handle())?;
+            app.manage(state::AppState::open(paths)?);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            coach::coach_report,
+            coach::match_stats,
+            coach::set_match_stats,
+            plan::plan_day,
+            plan::plan_week,
+            plan::plan_streak,
+            plan::set_done,
+            progress::progress,
+            progress::add_log,
+            train::save_test,
+            train::save_drill,
+            clips::clips,
+            clips::analyse_clips,
+            clips::import_analysis_dir,
+            settings::get_settings,
+            settings::set_settings,
+            settings::import_browser_data,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Aim Coach");
+}

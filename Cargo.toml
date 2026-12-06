@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/analyzer", "crates/coach", "crates/store"]
+members = ["crates/analyzer", "crates/coach", "crates/store", "desktop/src-tauri"]
 
 # Build size: debug info is most of target/ on Windows (one .pdb per test binary).
 # Our crates keep line tables (file:line in backtraces); dependencies get none.

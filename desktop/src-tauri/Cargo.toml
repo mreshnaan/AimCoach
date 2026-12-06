@@ -1,0 +1,23 @@
+[package]
+name = "aimcoach-desktop"
+version = "0.1.0"
+description = "Aim Coach desktop app"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "aimcoach"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+aimcoach-analyzer = { path = "../../crates/analyzer" }
+aimcoach-coach = { path = "../../crates/coach" }
+aimcoach-store = { path = "../../crates/store" }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
