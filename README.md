@@ -25,7 +25,7 @@ Syncing: each recording stores `start_epoch_ms`. Each kill from Riot data has
 |---|---|
 | `recorder/` | `record.py`: waits for Valorant, records while it runs |
 | `riot/` | `detect.js`: detects the signed-in player and pulls recent matches from the local Riot Client |
-| `analyzer/` | Video analysis. `calibrate.py` saves HUD crops for tuning `hud_regions.py` |
+| `crates/analyzer/` | Video analysis in Rust: reads the HUD (kill feed, ammo, shooting error, death screen) with PaddleOCR models via ONNX Runtime |
 | `app/` | The coaching app (browser) |
 | `recordings/`, `clips/`, `data/` | Output (not in git) |
 
@@ -35,10 +35,12 @@ Syncing: each recording stores `start_epoch_ms`. Each kill from Riot data has
 start-recorder.bat                                       # record automatically while Valorant runs
 python recorder\record.py --test 5                       # check recording works
 node riot\detect.js                                      # Riot Client open and signed in
-python analyzer\calibrate.py recordings\<file>.mp4 --every 15
+cargo build --release -p aimcoach-analyzer               # build the analyser once
+target\release\aimcoach-analyze analyze                 # every Valorant clip in the Outplayed folder
+target\release\aimcoach-analyze audit                   # check results for misreads
 ```
 
-Needs: Python 3.10+ with `opencv-python numpy`, Node 18+, FFmpeg (path in `config.json`).
+Needs: Rust 1.92+, FFmpeg (path in `config.json`), Node 18+. The recorder needs Python 3.10+ (standard library only).
 
 ## Status
 
@@ -46,7 +48,7 @@ Needs: Python 3.10+ with `opencv-python numpy`, Node 18+, FFmpeg (path in `confi
 - [x] Recorder: auto start/stop with Valorant, NVENC 1080p60, fragmented MP4, size limit
 - [x] Riot data: player detection + match history + per-fight timeline (needs a signed-in client to test)
 - [ ] Calibrate HUD regions on a real match recording
-- [ ] Fight finder: kill feed + ammo counter reading, one clip per kill/death
+- [x] Clip analyser (Rust): kill feed, headshots, ammo/shots, shooting error, death screen; tested on 421 Outplayed clips
 - [ ] Fight analysis: crosshair placement, misses, reaction time, moving while shooting
 - [ ] Per-fight report in the app
 
