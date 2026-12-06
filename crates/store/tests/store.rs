@@ -1,0 +1,93 @@
+//! The store against an in-memory database.
+use chrono::NaiveDate;
+use coach::model::{AimlabLog, DrillRun};
+use coach::sample::sample_state;
+use store::{schema, ClipRow, Store};
+
+fn today() -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()
+}
+
+fn clip(key: &str, kills: u32) -> ClipRow {
+    ClipRow {
+        key: key.into(), recorded_at: "2026-12-01T20:00:00".into(), duration: 12.5, kills, deaths: 1, headshots: 1,
+        shots: 9, killer_agent: Some("Jett".into()), json: "{}".into(),
+    }
+}
+
+#[test]
+fn new_database_is_migrated_and_empty() {
+    let store = Store::open_in_memory().unwrap();
+    assert_eq!(store.schema_version().unwrap(), schema::LATEST);
+    let state = store.load_state().unwrap();
+    assert!(state.tests.is_empty() && state.done.is_empty() && !state.sample);
+}
+
+#[test]
+fn reopening_a_file_keeps_data_and_does_not_migrate_again() {
+    let dir = std::env::temp_dir().join(format!("aimcoach-store-{}", std::process::id()));
+    let path = dir.join("test.db");
+    {
+        let store = Store::open(&path).unwrap();
+        store.logs().add(&AimlabLog { d: "2026-12-01".into(), task: "Gridshot".into(), score: 70000 }).unwrap();
+    }
+    let store = Store::open(&path).unwrap();
+    assert_eq!((store.schema_version().unwrap(), store.logs().list().unwrap().len()), (schema::LATEST, 1));
+    drop(store);
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn state_round_trips() {
+    let mut store = Store::open_in_memory().unwrap();
+    let sample = sample_state(today());
+    store.replace_state(&sample).unwrap();
+    assert_eq!(store.load_state().unwrap(), sample);
+    // replacing again does not duplicate anything
+    store.replace_state(&sample).unwrap();
+    assert_eq!(store.load_state().unwrap(), sample);
+}
+
+#[test]
+fn each_table_adds_and_lists() {
+    let store = Store::open_in_memory().unwrap();
+    store.drills().add(&DrillRun { d: "2026-12-02".into(), drill: "peek".into(), score: 540 }).unwrap();
+    store.done().set("2026-12-02", "w1", true).unwrap();
+    store.done().set("2026-12-02", "w1", true).unwrap();
+    store.done().set("2026-12-02", "a1", true).unwrap();
+    store.done().set("2026-12-02", "w1", false).unwrap();
+    store.settings().set("player", "Eurus").unwrap();
+    store.settings().set("player", "Eurus2").unwrap();
+    assert_eq!(store.drills().list().unwrap()[0].score, 540);
+    assert_eq!(store.done().for_day("2026-12-02").unwrap(), vec!["a1"]);
+    assert_eq!(store.settings().get("player").unwrap().as_deref(), Some("Eurus2"));
+    assert_eq!(store.settings().get("missing").unwrap(), None);
+}
+
+#[test]
+fn upserting_a_clip_key_twice_keeps_one_row() {
+    let store = Store::open_in_memory().unwrap();
+    store.clips().upsert(&clip("Valorant_12-1-2026_20-0-0-0", 1)).unwrap();
+    store.clips().upsert(&clip("Valorant_12-1-2026_20-0-0-0", 3)).unwrap();
+    store.clips().upsert(&clip("Valorant_12-2-2026_20-0-0-0", 0)).unwrap();
+    assert_eq!(store.clips().count().unwrap(), 2);
+    let first = store.clips().list(10).unwrap().into_iter().find(|c| c.key.starts_with("Valorant_12-1")).unwrap();
+    assert_eq!(first, clip("Valorant_12-1-2026_20-0-0-0", 3));
+}
+
+#[test]
+fn imports_the_browser_app_export() {
+    let json = r#"{"v":1,"sample":false,"upd":3,
+        "tests":[{"d":"2026-12-01","skills":{"flick":600,"precision":400,"tracking":500,"reaction":550,"placement":450},
+                  "raw":{"tracking":{"on":0.5}}}],
+        "drills":[{"d":"2026-12-02","drill":"flick","score":610}],
+        "logs":[{"d":"2026-12-02","task":"Microshot","score":41000}],
+        "val":{"rank":"Silver","hs":"21","adr":"","kd":1.1,"dpi":"","sens":""},
+        "done":{"2026-12-02":["w1","w2"]}}"#;
+    let mut store = Store::open_in_memory().unwrap();
+    assert_eq!(store::import::browser_state(&mut store, json).unwrap(), (1, 1));
+    let s = store.load_state().unwrap();
+    assert_eq!((s.tests.len(), s.drills.len(), s.logs.len(), s.done["2026-12-02"].len()), (1, 1, 1, 2));
+    assert_eq!((s.val.rank.as_deref(), s.val.hs, s.val.dpi), (Some("Silver"), Some(21.0), None));
+    assert!(store::import::browser_state(&mut store, "[1,2]").is_err());
+}

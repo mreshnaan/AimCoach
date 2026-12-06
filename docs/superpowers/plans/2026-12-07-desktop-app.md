@@ -76,6 +76,7 @@ desktop/ui/src/     main.tsx, App.tsx, lib/{api.ts, types.ts, format.ts, dates.t
 
 **Interfaces (commands, all `Result<T, AppError>` serialised as `{ message }`):** `coach_report() -> CoachReport { test, overall, rank, next_rank, mistakes, weakest }`; `plan_day(date) -> DayPlan + done ids`; `set_done(date, block_id, done)`; `progress() -> { tests, logs, drills, streak, training_days }`; `add_log(task, score)`; `save_test(raw)`; `save_drill(drill, score)`; `match_stats() / set_match_stats(...)`; `clips(limit)`; `analyse_clips()` (background thread using `analyzer::runner`, emits `analysis-progress` events and upserts each result); `import_browser_data(json)`.
 
+- [ ] Add `desktop/src-tauri` to the root workspace `members` (one shared `target/`; a separate Tauri target dir would rebuild ONNX Runtime and Tauri again, several GB). Remove the `[profile.*]` sections the template adds (profiles live in the root `Cargo.toml`).
 - [ ] Each command is a few lines calling `coach`/`store`/`analyzer`; state = `Mutex<Store>` + config paths. Unit-test the command helpers that build `CoachReport` (pure functions) in `commands/coach.rs`.
 - [ ] `cargo build -p aimcoach-desktop`, commit.
 
