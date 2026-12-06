@@ -1,4 +1,5 @@
 //! Tauri commands, one module per screen. Each is a thin call into `coach`, `store` or `analyzer`.
+pub mod ask;
 pub mod clips;
 pub mod coach;
 pub mod plan;

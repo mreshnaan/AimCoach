@@ -78,3 +78,23 @@ export interface SavedDrill { score: number; rank: Rank; bestBefore: number }
 
 /** Totals over every analysed clip (computed in SQLite). */
 export interface ClipTotals { clips: number; kills: number; headshots: number; deaths: number; shots: number }
+
+/** One message of the Ask coach chat (Rust `ChatTurn`). */
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+/** `advice` is set when no API key is saved: the written answer, no reply events follow. */
+export interface AskStart {
+  id: number;
+  advice: string | null;
+}
+
+/** A piece of a streamed coach reply; `done` marks the end, with `error` when it failed. */
+export interface CoachReply {
+  id: number;
+  text: string;
+  done: boolean;
+  error: string | null;
+}

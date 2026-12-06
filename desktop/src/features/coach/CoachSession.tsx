@@ -33,6 +33,7 @@ export function CoachSession({ report, usesMatchStats }: { report: CoachReport; 
       <div className="mt-4 flex flex-wrap gap-2.5">
         <Button size="lg" onClick={() => startDrill('full')}>Take the aim test</Button>
         <Button size="lg" variant="outline" onClick={() => go('plan')}>Today&apos;s training</Button>
+        <Button size="lg" variant="outline" onClick={() => go('ask')}>Ask your coach</Button>
       </div>
     </Panel>
   );

@@ -2,10 +2,11 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
-  AppSettings, ClipSummary, ClipTotals, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
+  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
 } from '@/lib/types';
 
 export const ANALYSIS_PROGRESS = 'analysis-progress';
+export const COACH_REPLY = 'coach-reply';
 
 export const api = {
   coachReport: () => invoke<CoachReport>('coach_report'),
@@ -33,6 +34,9 @@ export const api = {
   settings: () => invoke<SettingsView>('get_settings'),
   setApiKey: (key: string) => invoke<void>('set_api_key', { key }),
   setSettings: (settings: AppSettings) => invoke<void>('set_settings', { settings }),
+  askCoach: (turns: ChatTurn[]) => invoke<AskStart>('ask_coach', { turns }),
+  stopCoach: () => invoke<void>('stop_coach'),
+
   importBrowserData: (json: string) => invoke<[number, number]>('import_browser_data', { json }),
 };
 

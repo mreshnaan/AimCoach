@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { AppNav, type Tab } from '@/components/AppNav';
 import { Toaster } from '@/components/ui/sonner';
+import { AskPage } from '@/features/ask/AskPage';
 import { ClipsPage } from '@/features/clips/ClipsPage';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { PlanPage } from '@/features/plan/PlanPage';
@@ -12,6 +13,7 @@ import { useNav, type TabId } from '@/stores/useNav';
 
 const TABS = [
   { id: 'coach', label: 'Coach' },
+  { id: 'ask', label: 'Ask coach' },
   { id: 'train', label: 'Train' },
   { id: 'plan', label: 'Plan' },
   { id: 'progress', label: 'Progress' },
@@ -21,6 +23,7 @@ const TABS = [
 
 const PAGES: Record<TabId, () => ReactNode> = {
   coach: () => <CoachPage />,
+  ask: () => <AskPage />,
   train: () => <TrainPage />,
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,

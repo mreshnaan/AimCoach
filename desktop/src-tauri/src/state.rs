@@ -1,4 +1,4 @@
-//! Shared app state: the database and paths, plus the analysis-running flag.
+//! Shared app state: the database and paths, plus the analysis and coach-reply flags.
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
 
@@ -11,6 +11,9 @@ pub struct AppState {
     store: Mutex<Store>,
     pub paths: Paths,
     pub analysing: AtomicBool,
+    /// A coach reply is streaming; set `stop_asking` to end it early.
+    pub asking: AtomicBool,
+    pub stop_asking: AtomicBool,
 }
 
 impl AppState {
@@ -19,7 +22,8 @@ impl AppState {
         let mut store = Store::open(&paths.db)?;
         crate::sample_cleanup::clear_sample(&mut store)?;
         crate::clip_import::import_existing(&store, &paths.analysis)?;
-        Ok(AppState { store: Mutex::new(store), paths, analysing: AtomicBool::new(false) })
+        Ok(AppState { store: Mutex::new(store), paths, analysing: AtomicBool::new(false),
+            asking: AtomicBool::new(false), stop_asking: AtomicBool::new(false) })
     }
 
     pub fn store(&self) -> MutexGuard<'_, Store> {

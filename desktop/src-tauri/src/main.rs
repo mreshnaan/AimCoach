@@ -1,6 +1,7 @@
 //! Aim Coach desktop app: Tauri shell around the coach, the store and the clip analyser.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ai;
 mod app_settings;
 mod clip_import;
 mod clip_row;
@@ -13,7 +14,7 @@ mod state;
 
 use tauri::Manager;
 
-use commands::{clips, coach, plan, progress, settings, train};
+use commands::{ask, clips, coach, plan, progress, settings, train};
 
 fn main() {
     tauri::Builder::default()
@@ -43,6 +44,8 @@ fn main() {
             settings::set_settings,
             settings::set_api_key,
             settings::import_browser_data,
+            ask::ask_coach,
+            ask::stop_coach,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aim Coach");
