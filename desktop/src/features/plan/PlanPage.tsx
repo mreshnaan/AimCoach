@@ -37,21 +37,27 @@ export function PlanPage() {
             {mins ? `About ${mins} minutes. ` : ''}{done.length} of {plan.blocks.length} done.
             {weakest && ` Built from your weakest skills: ${weakest.map((k) => SKILL_NAME[k]).join(' and ')}.`}
           </p>
+          <WeekStrip week={week} selected={date} today={today} onSelect={(d) => load(d)} />
           <BlockList blocks={plan.blocks} done={done} onToggle={toggle} onStart={startDrill} />
         </Panel>
         <Panel>
-          <h3 className="text-xl">This week</h3>
+          <h3 className="text-xl">Last 28 days</h3>
+          {streak && <StreakGrid streak={streak} />}
+          <h3 className="mt-6 text-xl">How a session works</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             Six training days, one re-test day. The plan follows your two weakest skills.
           </p>
-          <WeekStrip week={week} selected={date} today={today} onSelect={(d) => load(d)} />
-          <h3 className="text-xl">Last 28 days</h3>
-          {streak && <StreakGrid streak={streak} />}
-          <h3 className="mt-4.5 text-xl">How a session works</h3>
-          <p className="mt-1.5 text-sm leading-7">
-            <SourceTag src="ac" /> our drills, scored against your rank. <SourceTag src="al" /> tasks in Aim Lab (free on
-            Steam); log your score on Progress. <SourceTag src="va" /> apply it in the Range or Deathmatch with one cue in mind.
-          </p>
+          <ul className="mt-3 grid gap-2.5 text-sm">
+            <li className="grid grid-cols-[6.5em_1fr] items-baseline gap-2">
+              <span><SourceTag src="ac" /></span>Our drills, scored against your rank.
+            </li>
+            <li className="grid grid-cols-[6.5em_1fr] items-baseline gap-2">
+              <span><SourceTag src="al" /></span>Tasks in Aim Lab (free on Steam). Log your score on Progress.
+            </li>
+            <li className="grid grid-cols-[6.5em_1fr] items-baseline gap-2">
+              <span><SourceTag src="va" /></span>Apply it in the Range or Deathmatch with one cue in mind.
+            </li>
+          </ul>
         </Panel>
       </div>
     </>

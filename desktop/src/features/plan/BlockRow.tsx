@@ -22,7 +22,7 @@ export function BlockRow({ block, done, onToggle, onStart }: Props) {
       <div className="font-heading text-[22px] whitespace-nowrap">{block.mins ? `${block.mins} min` : ''}</div>
       <div className={cn(done && 'line-through opacity-55')}>
         <div>
-          <SourceTag src={block.src} />
+          <SourceTag src={block.src} />{" "}
           <b>{block.name}</b>
         </div>
         <div className="text-sm">{block.note}</div>
