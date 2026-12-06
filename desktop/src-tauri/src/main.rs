@@ -8,6 +8,7 @@ mod commands;
 mod error;
 mod paths;
 mod sample_cleanup;
+mod secrets;
 mod state;
 
 use tauri::Manager;
@@ -40,6 +41,7 @@ fn main() {
             clips::import_analysis_dir,
             settings::get_settings,
             settings::set_settings,
+            settings::set_api_key,
             settings::import_browser_data,
         ])
         .run(tauri::generate_context!())

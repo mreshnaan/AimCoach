@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { AppNav, type Tab } from '@/components/AppNav';
-import { Placeholder } from '@/components/Placeholder';
 import { Toaster } from '@/components/ui/sonner';
 import { ClipsPage } from '@/features/clips/ClipsPage';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TrainPage } from '@/features/train/TrainPage';
 import { useNav, type TabId } from '@/stores/useNav';
 
@@ -25,7 +25,7 @@ const PAGES: Record<TabId, () => ReactNode> = {
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,
   clips: () => <ClipsPage />,
-  settings: () => <Placeholder title="Settings" />,
+  settings: () => <SettingsPage />,
 };
 
 export default function App() {

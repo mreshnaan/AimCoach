@@ -66,6 +66,7 @@ export interface ClipSummary {
 export interface AnalysisProgress { done: number; total: number; clip: string; error: string | null; finished: boolean }
 
 export interface AppSettings { playerName: string; outplayedDir: string; ffmpeg: string }
+export interface SettingsView extends AppSettings { hasApiKey: boolean; clipDir: string; clipDirFound: boolean }
 
 /** Commands reject with `{ message }`. */
 export interface AppError { message: string }
