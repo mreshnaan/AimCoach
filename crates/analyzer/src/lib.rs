@@ -1,4 +1,6 @@
 //! Aim Coach clip analyser: reads Valorant HUD text from Outplayed clips.
+pub mod clip;
+pub mod clips;
 pub mod config;
 pub mod hud;
 pub mod image;
