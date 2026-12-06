@@ -10,11 +10,12 @@ use anyhow::Result;
 use coach::State;
 use rusqlite::Connection;
 
-use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, matches::Matches, settings::Settings, tests::Tests};
+use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, matches::Matches, riot::RiotMatches, settings::Settings, tests::Tests};
 
 pub use repo::clips::{ClipRow, ClipTotals};
 pub use repo::logs::LogRow;
 pub use repo::matches::{MatchResult, MatchRow, MatchStatus, MatchTotals};
+pub use repo::riot::RiotMatch;
 
 /// Settings keys used by the coach.
 pub const MATCH_STATS: &str = "match_stats";
@@ -53,6 +54,7 @@ impl Store {
     pub fn settings(&self) -> Settings<'_> { Settings(&self.conn) }
     pub fn clips(&self) -> Clips<'_> { Clips(&self.conn) }
     pub fn matches(&self) -> Matches<'_> { Matches(&self.conn) }
+    pub fn riot_matches(&self) -> RiotMatches<'_> { RiotMatches(&self.conn) }
 
     pub fn schema_version(&self) -> Result<usize> {
         schema::version(&self.conn)

@@ -20,6 +20,13 @@ const MIGRATIONS: &[&str] = &[
          status TEXT NOT NULL, video TEXT, kills INTEGER NOT NULL DEFAULT 0, deaths INTEGER NOT NULL DEFAULT 0,
          headshots INTEGER NOT NULL DEFAULT 0, shots INTEGER NOT NULL DEFAULT 0, error TEXT, json TEXT);
      CREATE INDEX matches_by_time ON matches (started_at DESC);",
+    // 3: the player's own matches read from the local Riot Client (optional, exact stats)
+    "CREATE TABLE riot_matches (
+         match_id TEXT PRIMARY KEY, started_ms INTEGER NOT NULL, mode TEXT NOT NULL, map TEXT NOT NULL, agent TEXT NOT NULL,
+         won INTEGER NOT NULL, kills INTEGER NOT NULL, deaths INTEGER NOT NULL, assists INTEGER NOT NULL,
+         rounds INTEGER NOT NULL, damage INTEGER NOT NULL, headshots INTEGER NOT NULL, bodyshots INTEGER NOT NULL,
+         legshots INTEGER NOT NULL, tier INTEGER NOT NULL, json TEXT NOT NULL);
+     CREATE INDEX riot_matches_by_time ON riot_matches (started_ms DESC);",
 ];
 
 /// Applies the migrations the database has not seen yet.

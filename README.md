@@ -7,7 +7,7 @@ Personal Valorant aim coach: records your matches, finds every fight, works out 
 ```
 Valorant running ──► desktop app recorder (FFmpeg, GPU encoder) ──► match video ──► analysed, then deleted
                                                               │
-Riot Client (local, no key) ──► riot/detect.js ──► data/matches.json (kills/deaths with game time)
+Riot Client (local, no key, optional) ──► desktop app sync ──► SQLite (kills/deaths with game time, ADR, rank)
                                                               │
                                    analyzer: sync fights to video, cut a clip per fight,
                                    read kill feed + ammo, measure crosshair placement
@@ -25,7 +25,6 @@ Syncing: each recording stores `start_epoch_ms`. Each kill from Riot data has
 |---|---|
 | `desktop/` | The desktop app (Tauri + React): coach, drills, plan, AI coach, clips, full-match recorder |
 | `crates/coach/`, `crates/store/` | Coaching logic and the SQLite database |
-| `riot/` | `detect.js`: detects the signed-in player and pulls recent matches from the local Riot Client |
 | `crates/analyzer/` | Video analysis in Rust: reads the HUD (kill feed, ammo, shooting error, death screen) with PaddleOCR models via ONNX Runtime |
 | `app/` | The coaching app (browser) |
 | `recordings/`, `clips/`, `data/` | Output (not in git) |
@@ -40,13 +39,13 @@ target\release\aimcoach-analyze analyze                 # every Valorant clip in
 target\release\aimcoach-analyze audit                   # check results for misreads
 ```
 
-Needs: Rust 1.92+, FFmpeg (path in `config.json`), Node 18+.
+Needs: Rust 1.92+, FFmpeg (path in `config.json` or Settings), Node 18+ (UI build only).
 
 ## Status
 
 - [x] Coaching app: aim test, aim rank, mistakes, plan, Aim Lab log, AI coach
 - [x] Recorder (in the desktop app): auto start/stop with Valorant, NVENC/AMF/QSV/x264, fragmented MP4, analysed then deleted, matches kept in SQLite
-- [x] Riot data: player detection + match history + per-fight timeline (needs a signed-in client to test)
+- [x] Riot data (in the desktop app, optional): player detection, match history, ADR, rank, win/loss, per-fight timeline (needs a signed-in client to test)
 - [ ] Calibrate HUD regions on a real match recording
 - [x] Clip analyser (Rust): kill feed, headshots, ammo/shots, shooting error, death screen; tested on 421 Outplayed clips
 - [ ] Fight analysis: crosshair placement, misses, reaction time, moving while shooting

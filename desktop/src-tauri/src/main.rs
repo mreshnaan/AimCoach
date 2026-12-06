@@ -9,13 +9,14 @@ mod commands;
 mod error;
 mod paths;
 mod recorder;
+mod riot;
 mod sample_cleanup;
 mod secrets;
 mod state;
 
 use tauri::Manager;
 
-use commands::{ask, clips, coach, matches, plan, progress, settings, train};
+use commands::{ask, clips, coach, matches, plan, progress, riot as riot_cmd, settings, train};
 
 fn main() {
     tauri::Builder::default()
@@ -53,6 +54,8 @@ fn main() {
             matches::recorder_status,
             matches::retry_match,
             matches::delete_match,
+            riot_cmd::riot_matches,
+            riot_cmd::riot_sync,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aim Coach");

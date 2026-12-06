@@ -132,3 +132,25 @@ export interface RecorderStatus {
   analysing: number | null;
   error: string | null;
 }
+
+/** One of the player's matches from the local Riot Client; `rank` = tier after it ("Bronze 1"). */
+export interface RiotMatch {
+  matchId: string;
+  startedMs: number;
+  mode: string;
+  map: string;
+  agent: string;
+  won: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+  rounds: number;
+  damage: number;
+  headshots: number;
+  bodyshots: number;
+  legshots: number;
+  tier: number;
+  rank: string | null;
+}
+export interface RiotView { player: string | null; matches: RiotMatch[] }
+export interface RiotSyncReport { player: string; region: string; checked: number; added: number; rank: string | null }

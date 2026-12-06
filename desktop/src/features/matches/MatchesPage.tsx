@@ -6,6 +6,7 @@ import { Panel } from '@/components/Panel';
 import { StatTile } from '@/components/StatTile';
 import { MatchTable } from '@/features/matches/MatchTable';
 import { RecorderCard } from '@/features/matches/RecorderCard';
+import { RiotPanel } from '@/features/matches/RiotPanel';
 import { useTauriEvent } from '@/hooks/useTauriEvent';
 import { RECORDER_STATUS } from '@/lib/api';
 import { pct, playTime, thousands } from '@/lib/format';
@@ -42,6 +43,9 @@ export function MatchesPage() {
       <Panel className="mt-5">
         <ErrorNote message={message} />
         <MatchTable matches={matches ?? []} onRetry={retry} onDelete={remove} />
+      </Panel>
+      <Panel className="mt-5">
+        <RiotPanel />
       </Panel>
     </>
   );

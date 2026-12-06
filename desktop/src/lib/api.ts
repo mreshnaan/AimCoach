@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
-  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchRow, MatchStats, MatchTotals, PlanDay, Progress, RawDrills, RecorderStatus, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
+  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchRow, MatchStats, MatchTotals, PlanDay, Progress, RawDrills, RecorderStatus, RiotSyncReport, RiotView, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
 } from '@/lib/types';
 
 export const ANALYSIS_PROGRESS = 'analysis-progress';
@@ -37,6 +37,9 @@ export const api = {
   recorderStatus: () => invoke<RecorderStatus>('recorder_status'),
   retryMatch: (id: number) => invoke<void>('retry_match', { id }),
   deleteMatch: (id: number) => invoke<boolean>('delete_match', { id }),
+
+  riotMatches: (limit: number) => invoke<RiotView>('riot_matches', { limit }),
+  riotSync: () => invoke<RiotSyncReport>('riot_sync'),
 
   settings: () => invoke<SettingsView>('get_settings'),
   setApiKey: (key: string) => invoke<void>('set_api_key', { key }),

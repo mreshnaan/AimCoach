@@ -136,3 +136,18 @@ fn a_match_goes_from_recording_to_analysed_and_keeps_its_numbers() {
     assert!(m.delete(other).unwrap());
     assert!(m.ended(other, "x", 1.0).is_err());
 }
+
+#[test]
+fn riot_matches_are_kept_once_per_id_newest_first() {
+    use store::RiotMatch;
+    let store = Store::open_in_memory().unwrap();
+    let r = store.riot_matches();
+    let m = |id: &str, ms: i64, kills: u32| RiotMatch { match_id: id.into(), started_ms: ms, kills, won: true, ..Default::default() };
+    r.upsert(&m("a", 1_000, 10), "{}").unwrap();
+    r.upsert(&m("b", 2_000, 20), "{}").unwrap();
+    r.upsert(&m("a", 1_000, 12), "{}").unwrap();
+    let list = r.list(10).unwrap();
+    assert_eq!(list.iter().map(|x| (x.match_id.as_str(), x.kills)).collect::<Vec<_>>(), [("b", 20), ("a", 12)]);
+    assert!(r.has("a").unwrap() && !r.has("c").unwrap());
+    assert!(list[0].won);
+}
