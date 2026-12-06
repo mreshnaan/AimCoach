@@ -6,6 +6,7 @@ mod clip_row;
 mod commands;
 mod error;
 mod paths;
+mod sample_cleanup;
 mod state;
 
 use tauri::Manager;

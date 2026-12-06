@@ -1,67 +1,58 @@
-//! Train screen: save a full assessment or a single drill run.
+//! Train screen: save a full assessment or a single drill run, and say how it went.
+use coach::data::RANKS;
 use coach::dates::day_key;
-use coach::model::{AimTest, DrillRun, MatchStats, RawDrills};
-use coach::score::{drill_score, skills_from_raw};
-use coach::State;
-use store::Store;
+use coach::model::{AimTest, DrillRun, RawDrills};
+use coach::score::{drill_score, overall, rank_index, skills_from_raw};
+use coach::Skills;
+use serde::Serialize;
 use tauri::State as Tauri;
 
+use super::coach::Rank;
 use crate::error::CmdResult;
 use crate::state::{today, AppState};
 
-/// The sample player is replaced by the player's own data on their first save. Match stats fields the
-/// player changed while the sample was shown are kept; fields still holding the sample's values are not.
-pub(crate) fn leave_sample(store: &mut Store) -> anyhow::Result<()> {
-    let state = store.load_state()?;
-    if state.sample {
-        let val = own_fields(state.val, &coach::sample::sample_state(today()).val);
-        store.replace_state(&State { val, ..State::default() })?;
-    }
-    Ok(())
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedTest {
+    pub skills: Skills,
+    pub overall: u32,
+    pub rank: Rank,
+    /// Aim score of the test before this one.
+    pub previous: Option<u32>,
+    /// All ranks, for colouring each skill.
+    pub ranks: Vec<Rank>,
 }
 
-fn own_fields(v: MatchStats, sample: &MatchStats) -> MatchStats {
-    let num = |a: Option<f64>, b: Option<f64>| a.filter(|_| a != b);
-    MatchStats {
-        rank: v.rank.filter(|r| Some(r) != sample.rank.as_ref()),
-        hs: num(v.hs, sample.hs),
-        adr: num(v.adr, sample.adr),
-        kd: num(v.kd, sample.kd),
-        dpi: num(v.dpi, sample.dpi),
-        sens: num(v.sens, sample.sens),
-    }
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedDrill {
+    pub score: u32,
+    pub rank: Rank,
+    /// Best earlier score on this drill (0 = first run).
+    pub best_before: u32,
 }
 
-/// Scores a full assessment, saves it and returns it.
+fn rank(score: u32) -> Rank {
+    RANKS[rank_index(score)].into()
+}
+
+/// Scores a full assessment and saves it.
 #[tauri::command]
-pub fn save_test(app: Tauri<AppState>, raw: RawDrills) -> CmdResult<AimTest> {
-    let test = AimTest { d: day_key(today()), skills: skills_from_raw(&raw), raw: Some(raw) };
-    let mut store = app.store();
-    leave_sample(&mut store)?;
-    store.tests().add(&test)?;
-    Ok(test)
+pub fn save_test(app: Tauri<AppState>, raw: RawDrills) -> CmdResult<SavedTest> {
+    let skills = skills_from_raw(&raw);
+    let store = app.store();
+    let previous = store.tests().list()?.last().map(|t| overall(&t.skills));
+    store.tests().add(&AimTest { d: day_key(today()), skills: skills.clone(), raw: Some(raw) })?;
+    let score = overall(&skills);
+    Ok(SavedTest { skills, overall: score, rank: rank(score), previous, ranks: RANKS.into_iter().map(Into::into).collect() })
 }
 
-/// Scores one drill run (`drill` = flick, precision, tracking or peek), saves it and returns the score.
+/// Scores one drill run (`drill` = flick, precision, tracking or peek) and saves it.
 #[tauri::command]
-pub fn save_drill(app: Tauri<AppState>, drill: String, raw: RawDrills) -> CmdResult<u32> {
+pub fn save_drill(app: Tauri<AppState>, drill: String, raw: RawDrills) -> CmdResult<SavedDrill> {
     let score = drill_score(&drill, &skills_from_raw(&raw));
-    let mut store = app.store();
-    leave_sample(&mut store)?;
+    let store = app.store();
+    let best_before = store.drills().list()?.iter().filter(|d| d.drill == drill).map(|d| d.score).max().unwrap_or(0);
     store.drills().add(&DrillRun { d: day_key(today()), drill, score })?;
-    Ok(score)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn keeps_only_fields_the_player_changed() {
-        let sample = coach::sample::sample_state(today()).val;
-        let typed = MatchStats { rank: Some("Bronze".into()), hs: Some(11.18), kd: Some(0.73), ..sample.clone() };
-        let kept = own_fields(typed, &sample);
-        assert_eq!((kept.rank.as_deref(), kept.hs, kept.kd), (Some("Bronze"), Some(11.18), Some(0.73)));
-        assert_eq!((kept.adr, kept.dpi, kept.sens), (None, None, None));
-    }
+    Ok(SavedDrill { score, rank: rank(score), best_before })
 }

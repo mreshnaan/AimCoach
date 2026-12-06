@@ -102,4 +102,6 @@ fn imports_the_browser_app_export() {
     assert_eq!((s.tests.len(), s.drills.len(), s.logs.len(), s.done["2026-12-02"].len()), (1, 1, 1, 2));
     assert_eq!((s.val.rank.as_deref(), s.val.hs, s.val.dpi), (Some("Silver"), Some(21.0), None));
     assert!(store::import::browser_state(&mut store, "[1,2]").is_err());
+    let sample = serde_json::to_string(&sample_state(today())).unwrap();
+    assert!(store::import::browser_state(&mut store, &sample).is_err());
 }

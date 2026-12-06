@@ -14,7 +14,7 @@ import { usePlan } from '@/stores/usePlan';
 
 export function PlanPage() {
   const { date, day, week, streak, error, load, toggle } = usePlan();
-  const weakest = useCoach((s) => s.report?.weakest);
+  const report = useCoach((s) => s.report);
   const loadCoach = useCoach((s) => s.load);
   const startDrill = useNav((s) => s.startDrill);
   useEffect(() => {
@@ -35,7 +35,9 @@ export function PlanPage() {
           <h2 className="text-[clamp(26px,3.4vw,38px)]">{label} · {plan.title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {mins ? `About ${mins} minutes. ` : ''}{done.length} of {plan.blocks.length} done.
-            {weakest && ` Built from your weakest skills: ${weakest.map((k) => SKILL_NAME[k]).join(' and ')}.`}
+            {report?.test
+              ? ` Built from your weakest skills: ${report.weakest.map((k) => SKILL_NAME[k]).join(' and ')}.`
+              : ' Take the aim test so the plan follows your own weakest skills. Until then it trains crosshair placement and precision, the most common weaknesses.'}
           </p>
           <WeekStrip week={week} selected={date} today={today} onSelect={(d) => load(d)} />
           <BlockList blocks={plan.blocks} done={done} onToggle={toggle} onStart={startDrill} />

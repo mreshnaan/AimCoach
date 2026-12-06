@@ -46,8 +46,7 @@ pub fn add_log(app: Tauri<AppState>, task: String, score: u32, date: Option<Stri
         Some(d) => coach::dates::day_key(parse_date(&d)?),
         None => coach::dates::day_key(today()),
     };
-    let mut store = app.store();
-    super::train::leave_sample(&mut store)?;
+    let store = app.store();
     let best = store.load_state()?.best_log(&task);
     store.logs().add(&AimlabLog { d, task, score })?;
     Ok(best)

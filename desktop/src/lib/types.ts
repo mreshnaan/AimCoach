@@ -28,7 +28,6 @@ export interface Mistake { skill: Skill | null; sev: number; title: string; saw:
 export interface Rank { min: number; name: string; colour: string }
 
 export interface CoachReport {
-  sample: boolean;
   test: AimTest | null;
   overall: number;
   rank: Rank;
@@ -70,3 +69,8 @@ export interface AppSettings { playerName: string; outplayedDir: string; ffmpeg:
 
 /** Commands reject with `{ message }`. */
 export interface AppError { message: string }
+
+/** A saved full assessment, with what the result screen shows. */
+export interface SavedTest { skills: Skills; overall: number; rank: Rank; previous: number | null; ranks: Rank[] }
+/** A saved single drill run. `bestBefore` 0 = first run. */
+export interface SavedDrill { score: number; rank: Rank; bestBefore: number }

@@ -14,12 +14,10 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Opens the database; a brand-new one starts with the sample player so the screens are not empty.
+    /// Opens the database. Only real data is shown: a sample player left by an earlier version is removed.
     pub fn open(paths: Paths) -> anyhow::Result<AppState> {
         let mut store = Store::open(&paths.db)?;
-        if store.settings().get(store::SAMPLE)?.is_none() {
-            store.replace_state(&coach::sample::sample_state(today()))?;
-        }
+        crate::sample_cleanup::clear_sample(&mut store)?;
         Ok(AppState { store: Mutex::new(store), paths, analysing: AtomicBool::new(false) })
     }
 

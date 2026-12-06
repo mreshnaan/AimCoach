@@ -43,7 +43,6 @@ fn fixes() -> BTreeMap<Skill, Fix> {
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CoachReport {
-    pub sample: bool,
     pub test: Option<AimTest>,
     pub overall: u32,
     pub rank: Rank,
@@ -60,7 +59,6 @@ pub fn report(state: &State) -> CoachReport {
     let test = state.latest_test().cloned();
     let overall = test.as_ref().map_or(0, |t| score::overall(&t.skills));
     CoachReport {
-        sample: state.sample,
         overall,
         rank: RANKS[score::rank_index(overall)].into(),
         next_rank: score::next_rank(overall).map(Rank::from),
