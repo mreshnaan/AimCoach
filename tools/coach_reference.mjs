@@ -10,6 +10,6 @@ const t = S.tests[S.tests.length - 1];
 console.log(JSON.stringify({
   skills: t.skills, overall: overall(t.skills), rank: RANKS[rankIndex(overall(t.skills))][1],
   weakest: weakest(),
-  mistakes: diagnose().map((m) => [m.skill, m.title, Math.round(m.sev * 1000) / 1000]),
-  plan: [0, 1, 2, 3, 4, 5, 6].map((d) => { const x = planFor(new Date(2026, 11, 7 + d)); return [x.title, x.blocks.map((b) => b.name)]; }),
+  mistakes: diagnose().map((m) => ({ ...m, sev: Math.round(m.sev * 1000) / 1000 })),
+  plan: [0, 1, 2, 3, 4, 5, 6].map((d) => planFor(new Date(2026, 11, 7 + d))),
 }, null, 1));

@@ -13,105 +13,388 @@
   "placement"
  ],
  "mistakes": [
-  [
-   "placement",
-   "Your crosshair sits below head height",
-   1.142
-  ],
-  [
-   "precision",
-   "Small corrections are shaky",
-   0.99
-  ],
-  [
-   "placement",
-   "Not enough headshots",
-   0.942
-  ],
-  [
-   "placement",
-   "Match headshot rate is low",
-   0.892
-  ],
-  [
-   "flick",
-   "You overshoot targets",
-   0.773
-  ]
+  {
+   "skill": "placement",
+   "sev": 1.142,
+   "title": "Your crosshair sits below head height",
+   "saw": "When enemies appeared, your crosshair was about 42 px below their head.",
+   "why": "You have to move up before every shot. This is the most common habit holding players back."
+  },
+  {
+   "skill": "precision",
+   "sev": 0.99,
+   "title": "Small corrections are shaky",
+   "saw": "Precision accuracy 55% on small targets.",
+   "why": "One-taps and long-range duels are decided by the last few pixels."
+  },
+  {
+   "skill": "placement",
+   "sev": 0.942,
+   "title": "Not enough headshots",
+   "saw": "38% of peeks ended in a headshot.",
+   "why": "A Vandal headshot kills in one bullet. Body shots need several."
+  },
+  {
+   "skill": "placement",
+   "sev": 0.892,
+   "title": "Match headshot rate is low",
+   "saw": "Your Valorant headshot rate is 16%.",
+   "why": "Players with good crosshair placement usually sit above 20 to 25%."
+  },
+  {
+   "skill": "flick",
+   "sev": 0.773,
+   "title": "You overshoot targets",
+   "saw": "6 of 8 missed flicks went past the target.",
+   "why": "Usually a sensitivity that is too high or a tense arm."
+  }
  ],
  "plan": [
-  [
-   "Focus: Precision",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Precision drill",
-    "Microshot",
-    "Sixshot",
-    "Valorant practice"
+  {
+   "title": "Focus: Precision",
+   "focus": "Precision",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Precision drill",
+     "mins": 2,
+     "note": "Two runs. Slow down for the last few pixels. Fingertips and wrist, not your arm.",
+     "target": "Score 500+ for Gold"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Microshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Target 47,145 (best 44,900)"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Valorant practice",
+     "mins": 8,
+     "note": "Range: long-range bots with Vandal or Sheriff. Tap the head only.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Focus: Crosshair placement",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Peek drill",
-    "Sixshot",
-    "Microshot",
-    "Valorant practice"
+  },
+  {
+   "title": "Focus: Crosshair placement",
+   "focus": "Crosshair placement",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Peek drill",
+     "mins": 2,
+     "note": "Two runs. Head height, on the edge of every corner, before anyone appears.",
+     "target": "Score 600+ for Platinum"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Microshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Target 47,145 (best 44,900)"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Valorant practice",
+     "mins": 8,
+     "note": "Custom game: walk each site with your crosshair at head height on every corner.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Focus: Precision",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Precision drill",
-    "Microshot",
-    "Sixshot",
-    "Valorant practice"
+  },
+  {
+   "title": "Focus: Precision",
+   "focus": "Precision",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Precision drill",
+     "mins": 2,
+     "note": "Two runs. Slow down for the last few pixels. Fingertips and wrist, not your arm.",
+     "target": "Score 500+ for Gold"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Microshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Target 47,145 (best 44,900)"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Valorant practice",
+     "mins": 8,
+     "note": "Range: long-range bots with Vandal or Sheriff. Tap the head only.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Focus: Crosshair placement",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Peek drill",
-    "Sixshot",
-    "Microshot",
-    "Valorant practice"
+  },
+  {
+   "title": "Focus: Crosshair placement",
+   "focus": "Crosshair placement",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Peek drill",
+     "mins": 2,
+     "note": "Two runs. Head height, on the edge of every corner, before anyone appears.",
+     "target": "Score 600+ for Platinum"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Microshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Target 47,145 (best 44,900)"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Valorant practice",
+     "mins": 8,
+     "note": "Custom game: walk each site with your crosshair at head height on every corner.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Focus: Precision",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Precision drill",
-    "Microshot",
-    "Sixshot",
-    "Valorant practice"
+  },
+  {
+   "title": "Focus: Precision",
+   "focus": "Precision",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Precision drill",
+     "mins": 2,
+     "note": "Two runs. Slow down for the last few pixels. Fingertips and wrist, not your arm.",
+     "target": "Score 500+ for Gold"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Microshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Target 47,145 (best 44,900)"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Valorant practice",
+     "mins": 8,
+     "note": "Range: long-range bots with Vandal or Sheriff. Tap the head only.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Mixed day",
-   [
-    "Gridshot",
-    "Flick drill",
-    "Precision drill",
-    "Sixshot",
-    "Sixshot",
-    "Deathmatch"
+  },
+  {
+   "title": "Mixed day",
+   "focus": "Mixed",
+   "blocks": [
+    {
+     "id": "w1",
+     "src": "al",
+     "name": "Gridshot",
+     "mins": 2,
+     "note": "One run. Smooth and controlled, not fast.",
+     "target": "Target 78,540 (best 74,800)"
+    },
+    {
+     "id": "w2",
+     "src": "ac",
+     "name": "Flick drill",
+     "mins": 1,
+     "note": "One run to wake your hands up.",
+     "target": "Score 700+ for Diamond"
+    },
+    {
+     "id": "a1",
+     "src": "ac",
+     "name": "Precision drill",
+     "mins": 2,
+     "note": "Two runs. Slow down for the last few pixels. Fingertips and wrist, not your arm.",
+     "target": "Score 500+ for Gold"
+    },
+    {
+     "id": "a2",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 5,
+     "note": "Two runs. Accuracy first, then speed.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "b1",
+     "src": "al",
+     "name": "Sixshot",
+     "mins": 3,
+     "note": "One run to keep your other weakness moving.",
+     "target": "Log a run to set your target"
+    },
+    {
+     "id": "v1",
+     "src": "va",
+     "name": "Deathmatch",
+     "mins": 10,
+     "note": "One full Deathmatch. Only think about this: Head height, on the edge of every corner, before anyone appears.",
+     "target": ""
+    }
    ]
-  ],
-  [
-   "Re-test day",
-   [
-    "Full assessment",
-    "Rest"
+  },
+  {
+   "title": "Re-test day",
+   "focus": "Re-test",
+   "blocks": [
+    {
+     "id": "r1",
+     "src": "ac",
+     "name": "Full assessment",
+     "mins": 2,
+     "note": "Re-test to see this week’s progress.",
+     "target": "Beat last week’s aim score"
+    },
+    {
+     "id": "r2",
+     "src": "va",
+     "name": "Rest",
+     "mins": 0,
+     "note": "No more aim work today. Play normally and notice your crosshair height.",
+     "target": ""
+    }
    ]
-  ]
+  }
  ]
 }
