@@ -1,53 +1,78 @@
 # Aim Coach
 
-Personal Valorant aim coach: records your matches, finds every fight, works out why you won or lost it, and turns that into a training plan (Aim Coach drills + Aim Lab + Valorant practice).
+Personal Valorant aim coach for Windows. It measures your aim with built-in drills, reads your matches from video, and turns both into a daily training plan (Aim Coach drills + Aim Lab + Valorant practice), with an AI coach to talk it through.
+
+## What the app does
+
+| Screen | What |
+|---|---|
+| Coach | Aim score and rank, your biggest mistakes and how to fix them, your Valorant match stats |
+| Ask coach | Chat with Claude about your own numbers and routine (your Claude API key; written advice without one) |
+| Train | Four aim drills (Flick, Precision, Tracking, Peek) and the full assessment |
+| Plan | Today's training blocks, the week, your streak |
+| Progress | Aim score over time, history, personal bests, Aim Lab log |
+| Matches | Full matches from the built-in recorder (kept for good, video deleted after analysis), optional Riot Client stats |
+| Clips | Outplayed clips, analysed in the background |
+| Settings | Riot name, clip source and recorder, FFmpeg, Claude API key, import from the old browser app |
 
 ## How it works
 
 ```
-Valorant running ──► desktop app recorder (FFmpeg, GPU encoder) ──► match video ──► analysed, then deleted
-                                                              │
-Riot Client (local, no key, optional) ──► desktop app sync ──► SQLite (kills/deaths with game time, ADR, rank)
-                                                              │
-                                   analyzer: sync fights to video, cut a clip per fight,
-                                   read kill feed + ammo, measure crosshair placement
-                                                              │
-                                   app/: coaching report, aim rank, daily plan
+Valorant running ──► recorder (FFmpeg ddagrab + GPU encoder) ──► match video ─┐
+Outplayed clips ─────────────────────────────────────────────────────────────┤
+                                                                              ▼
+                    analyser (Rust): kill feed, headshots, ammo/shots, shooting error, death screen
+                    via PaddleOCR models on ONNX Runtime ──► SQLite (video deleted after analysis)
+                                                                              │
+Riot Client (local session, no API key, optional) ──► exact ADR, rank, win/loss ┤
+                                                                              ▼
+                    coach (Rust): aim score, mistakes, daily plan ──► React UI, AI coach (Claude)
 ```
 
-Syncing: each recording stores `start_epoch_ms`. Each kill from Riot data has
-`gameStartMillis + timeSinceGameStartMillis`, so its moment in the video is roughly
-`gameStart + gameMs - start_epoch_ms`. The kill feed then fixes the exact frame.
+All data lives in one SQLite file: `%APPDATA%\local.aimcoach.desktop\aimcoach.db`. The Claude API key is kept in Windows Credential Manager.
 
 ## Folders
 
 | Folder | What |
 |---|---|
-| `desktop/` | The desktop app (Tauri + React): coach, drills, plan, AI coach, clips, full-match recorder |
-| `crates/coach/`, `crates/store/` | Coaching logic and the SQLite database |
-| `crates/analyzer/` | Video analysis in Rust: reads the HUD (kill feed, ammo, shooting error, death screen) with PaddleOCR models via ONNX Runtime |
-| `app/` | The coaching app (browser) |
-| `recordings/`, `clips/`, `data/` | Output (not in git) |
+| `desktop/` | The app: Tauri 2 shell (`src-tauri/`) and React + TypeScript UI (`src/`) |
+| `crates/analyzer/` | Video analysis; also a CLI (`aimcoach-analyze`) |
+| `crates/coach/` | Coaching logic: scores, ranks, mistakes, plan |
+| `crates/store/` | SQLite schema and repositories |
+| `docs/superpowers/plans/` | Implementation plans |
 
-## Run
+## Install
+
+Run the installer from `target/release/bundle/nsis/` (`Aim Coach_<version>_x64-setup.exe`). The app needs FFmpeg for analysis and recording: install it (`winget install Gyan.FFmpeg`) or set its path in Settings.
+
+## Develop
 
 ```
-cd desktop && npm install && npx tauri dev               # the desktop app (Settings > Recording turns the recorder on)
-node riot\detect.js                                      # Riot Client open and signed in
-cargo build --release -p aimcoach-analyzer               # build the analyser once
-target\release\aimcoach-analyze analyze                 # every Valorant clip in the Outplayed folder
-target\release\aimcoach-analyze audit                   # check results for misreads
+cd desktop
+npm install
+npx tauri dev                       # run the app
+npm test                            # UI tests (Vitest)
+npx tauri build                     # installer
+cargo test --workspace              # Rust tests (from the repo root)
 ```
 
-Needs: Rust 1.92+, FFmpeg (path in `config.json` or Settings), Node 18+ (UI build only).
+Needs: Rust 1.92+, Node 18+, FFmpeg.
+
+Analyser CLI, for checking results on a folder of clips:
+
+```
+cargo build --release -p aimcoach-analyzer
+target\release\aimcoach-analyze analyze    # every Valorant clip in the Outplayed folder (config.json)
+target\release\aimcoach-analyze audit      # check results for misreads
+```
 
 ## Status
 
-- [x] Coaching app: aim test, aim rank, mistakes, plan, Aim Lab log, AI coach
-- [x] Recorder (in the desktop app): auto start/stop with Valorant, NVENC/AMF/QSV/x264, fragmented MP4, analysed then deleted, matches kept in SQLite
-- [x] Riot data (in the desktop app, optional): player detection, match history, ADR, rank, win/loss, per-fight timeline (needs a signed-in client to test)
-- [ ] Calibrate HUD regions on a real match recording
-- [x] Clip analyser (Rust): kill feed, headshots, ammo/shots, shooting error, death screen; tested on 421 Outplayed clips
+- [x] Desktop app: coach, drills, plan, progress, AI coach, clips, settings
+- [x] Clip analyser (Rust): tested on 421 Outplayed clips, within 1% of the original Python analyser
+- [x] Built-in recorder: auto start/stop with Valorant, NVENC/AMF/QSV/x264, analysed then deleted, matches kept
+- [x] Riot Client stats (optional): match history, ADR, rank, win/loss, fight timeline
+- [ ] Split a recorded session into single matches using the Riot match times
 - [ ] Fight analysis: crosshair placement, misses, reaction time, moving while shooting
 - [ ] Per-fight report in the app
 
@@ -56,3 +81,4 @@ Needs: Rust 1.92+, FFmpeg (path in `config.json` or Settings), Node 18+ (UI buil
 - Screen recording and after-match analysis only. Never reads or changes game memory, never gives live in-game hints.
 - The local Riot Client method is unofficial and for personal use. A public release needs a Riot production key with player opt-in.
 - Riot login tokens are kept in memory only, never printed or saved.
+- The AI coach gets your aim and match numbers, never your Riot name or your videos.

@@ -1,5 +1,5 @@
 //! The coach must give the same answers as the browser app on the sample player
-//! (fixture made by tools/coach_reference.mjs).
+//! (fixture made by the browser app, kept frozen after it was retired).
 use chrono::NaiveDate;
 use coach::{sample::sample_state, score, Skill};
 use serde_json::Value;

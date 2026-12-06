@@ -1,4 +1,4 @@
-/* Theme: the browser app's palette (app/css/style.css) as shadcn tokens.
+/* Theme: the original Aim Coach palette as shadcn tokens.
    Range concrete ground, ink, target red for mistakes, crosshair teal for progress.
    Light and dark follow Windows (light-dark()); Chakra Petch for display and numbers, Inter for text. */
 @import 'tailwindcss';
