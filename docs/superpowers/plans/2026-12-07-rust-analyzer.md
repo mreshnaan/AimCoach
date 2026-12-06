@@ -20,6 +20,20 @@
 - Sampling: 10 frames per second (`step = round(fps / 10)`), `t = round(index / fps, 2)`.
 - Analysis runs below normal process priority on Windows.
 - Parity acceptance: on the 30 clips in `data/samples`, at least 27 clips have identical kills, deaths and death-report killer agent to the Python reference, and total kills / deaths / shots each within 3%.
+- Every source file under 300 lines, tests included (check: `Get-ChildItem crates -Recurse -Include *.rs | ? { (Get-Content $_).Count -ge 300 }` prints nothing). Reusable helpers live in their own modules. SOLID: one responsibility per module; the analysis depends on traits, not on concrete OCR/video.
+
+## Structure rules (added 2026-12-07, override the file layout in the tasks below)
+
+The code blocks in each task stay valid; they are placed in these files instead:
+
+| Plan file | Split into |
+|---|---|
+| `src/image.rs` | `src/image/mod.rs` (Bgr, Gray, crop, HSV, in_range), `src/image/resize.rs` (taps, cubic weights, resize), `src/image/template.rs` (`match_ccoeff_normed_max`, moved out of hud) |
+| `src/readers.rs` | `src/readers/mod.rs` (types + re-exports), `names.rs` (norm, same_name, is_name, agent_name), `feed.rs` (killfeed, merge_feed), `numbers.rs` (magazine, degrees), `report.rs` (death_report); each with its own `#[cfg(test)]` tests |
+| `src/hud.rs` | `src/hud/mod.rs` (Region, crop, text_mask, changed), `src/hud/colour.rs` (row_fill, feed_bars, has_red_bar, team masks, team_at, white), `src/hud/headshot.rs` |
+| `src/ocr/mod.rs` | adds `pub trait TextReader { fn read(&mut self, crop: &Bgr, detail: bool) -> Result<Vec<OcrItem>>; fn read_one(&mut self, crop: &Bgr) -> Result<String>; }`, implemented by `Ocr`; `lines()` moves to `src/ocr/lines.rs` |
+| `src/clip.rs` | `src/clip/mod.rs` (`analyse(path, player, reader, tools)` = probe + frames + `analyse_frames`), `src/clip/result.rs` (ClipResult, Kill, Death, Shot), `src/clip/watch.rs` (Watch, FeedWatch), `src/clip/frames.rs` (`analyse_frames<R: TextReader>(frames: impl Iterator<Item = Result<(usize, Bgr)>>, info: &VideoInfo, player: &str, reader: &mut R)`: the per-frame loop, testable with synthetic frames and a fake reader) |
+| CLI worker pool | `src/runner.rs`: `analyse_all(clips: Vec<PathBuf>, opts: &RunOptions, on_done: impl FnMut(RunEvent))`, reused by the desktop app in Plan 2; `src/bin/aimcoach-analyze/main.rs` (args, dispatch) and `src/bin/aimcoach-analyze/print.rs` (audit and parity output) |
 
 ---
 
