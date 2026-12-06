@@ -1,0 +1,65 @@
+// Mirrors of the Rust types the commands return (crates/coach, desktop/src-tauri/src/commands).
+
+export const SKILLS = ['flick', 'precision', 'tracking', 'reaction', 'placement'] as const;
+export type Skill = (typeof SKILLS)[number];
+export type Skills = Partial<Record<Skill, number>>;
+
+export interface ClickStats { acc: number; t: number; sd: number; over: number; under: number; hits: number; shots: number }
+export interface TrackStats { on: number }
+export interface PeekStats { rt: number; head: number; offN: number; offAbs: number; hits: number; peeks: number }
+export interface RawDrills { flick?: ClickStats; precision?: ClickStats; tracking?: TrackStats; peek?: PeekStats }
+
+export interface AimTest { d: string; skills: Skills; raw?: RawDrills }
+export interface DrillRun { d: string; drill: DrillId; score: number }
+export interface AimlabLog { d: string; task: string; score: number }
+
+export type DrillId = 'flick' | 'precision' | 'tracking' | 'peek';
+
+export interface MatchStats {
+  rank: string | null;
+  hs: number | null;
+  adr: number | null;
+  kd: number | null;
+  dpi: number | null;
+  sens: number | null;
+}
+
+export interface Mistake { skill: Skill | null; sev: number; title: string; saw: string; why: string }
+export interface Rank { min: number; name: string; colour: string }
+
+export interface CoachReport {
+  sample: boolean;
+  test: AimTest | null;
+  overall: number;
+  rank: Rank;
+  nextRank: Rank | null;
+  mistakes: Mistake[];
+  weakest: [Skill, Skill];
+}
+
+export type BlockSource = 'ac' | 'al' | 'va';
+export interface Block { id: string; src: BlockSource; name: string; mins: number; note: string; target: string }
+export interface DayPlan { title: string; focus: string; blocks: Block[] }
+export interface PlanDay { date: string; plan: DayPlan; done: string[] }
+export interface WeekDay { date: string; focus: string; trained: boolean }
+export interface Streak { days: [string, number][]; trainingDays: number; current: number }
+
+export interface Progress { tests: AimTest[]; drills: DrillRun[]; logs: AimlabLog[]; tasks: string[] }
+
+export interface ClipSummary {
+  key: string;
+  recordedAt: string;
+  duration: number;
+  kills: number;
+  deaths: number;
+  headshots: number;
+  shots: number;
+  killerAgent: string | null;
+}
+
+export interface AnalysisProgress { done: number; total: number; clip: string; error: string | null; finished: boolean }
+
+export interface AppSettings { playerName: string; outplayedDir: string; ffmpeg: string }
+
+/** Commands reject with `{ message }`. */
+export interface AppError { message: string }

@@ -1,0 +1,37 @@
+// The only place the UI talks to Rust: one typed wrapper per Tauri command.
+import { invoke } from '@tauri-apps/api/core';
+
+import type {
+  AimTest, AppSettings, ClipSummary, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, Streak, WeekDay,
+} from '@/lib/types';
+
+export const ANALYSIS_PROGRESS = 'analysis-progress';
+
+export const api = {
+  coachReport: () => invoke<CoachReport>('coach_report'),
+  matchStats: () => invoke<MatchStats>('match_stats'),
+  setMatchStats: (stats: MatchStats) => invoke<void>('set_match_stats', { stats }),
+
+  planDay: (date: string) => invoke<PlanDay>('plan_day', { date }),
+  planWeek: (date: string) => invoke<WeekDay[]>('plan_week', { date }),
+  planStreak: () => invoke<Streak>('plan_streak'),
+  setDone: (date: string, blockId: string, done: boolean) => invoke<void>('set_done', { date, blockId, done }),
+
+  progress: () => invoke<Progress>('progress'),
+  addLog: (task: string, score: number) => invoke<void>('add_log', { task, score }),
+
+  saveTest: (raw: RawDrills) => invoke<AimTest>('save_test', { raw }),
+  saveDrill: (drill: DrillId, raw: RawDrills) => invoke<number>('save_drill', { drill, raw }),
+
+  clips: (limit: number) => invoke<ClipSummary[]>('clips', { limit }),
+  analyseClips: () => invoke<number>('analyse_clips'),
+  importAnalysisDir: (dir?: string) => invoke<number>('import_analysis_dir', { dir: dir ?? null }),
+
+  settings: () => invoke<AppSettings>('get_settings'),
+  setSettings: (settings: AppSettings) => invoke<void>('set_settings', { settings }),
+  importBrowserData: (json: string) => invoke<[number, number]>('import_browser_data', { json }),
+};
+
+/** A command's error as text. */
+export const errorText = (e: unknown): string =>
+  typeof e === 'object' && e !== null && 'message' in e ? String((e as { message: unknown }).message) : String(e);
