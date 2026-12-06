@@ -1,5 +1,7 @@
 //! Coach screen: aim score, rank, mistakes, weakest skills; the Valorant match stats form.
-use coach::data::RANKS;
+use std::collections::BTreeMap;
+
+use coach::data::{drill_name, library, RANKS};
 use coach::diagnose::{diagnose, weakest, Mistake};
 use coach::model::{AimTest, MatchStats};
 use coach::{score, Skill, State};
@@ -22,6 +24,22 @@ impl From<(u32, &'static str, &'static str)> for Rank {
     }
 }
 
+/// What fixes a skill, for the mistake cards.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Fix {
+    pub drill: &'static str,
+    pub aimlab: &'static [&'static str],
+    pub valorant: &'static str,
+    pub cue: &'static str,
+}
+
+fn fixes() -> BTreeMap<Skill, Fix> {
+    Skill::ALL.into_iter().map(|k| {
+        let l = library(k);
+        (k, Fix { drill: drill_name(l.drill), aimlab: l.aimlab, valorant: l.valorant, cue: l.cue })
+    }).collect()
+}
+
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CoachReport {
@@ -32,6 +50,9 @@ pub struct CoachReport {
     pub next_rank: Option<Rank>,
     pub mistakes: Vec<Mistake>,
     pub weakest: [Skill; 2],
+    /// All aim ranks, lowest first (for skill colours and the rank picker).
+    pub ranks: Vec<Rank>,
+    pub fixes: BTreeMap<Skill, Fix>,
 }
 
 /// Pure: everything the Coach screen shows, from the player's data.
@@ -45,6 +66,8 @@ pub fn report(state: &State) -> CoachReport {
         next_rank: score::next_rank(overall).map(Rank::from),
         mistakes: diagnose(state),
         weakest: weakest(state),
+        ranks: RANKS.into_iter().map(Rank::from).collect(),
+        fixes: fixes(),
         test,
     }
 }
@@ -73,6 +96,7 @@ mod tests {
         let r = report(&coach::sample::sample_state(chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()));
         assert_eq!((r.overall, r.rank.name, r.next_rank.map(|n| n.min)), (541, "Gold", Some(600)));
         assert_eq!((r.mistakes.len(), r.weakest), (5, [Skill::Precision, Skill::Placement]));
+        assert_eq!((r.ranks.len(), r.fixes[&Skill::Reaction].drill), (9, "Peek drill"));
     }
 
     #[test]

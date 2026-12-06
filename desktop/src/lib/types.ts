@@ -35,7 +35,12 @@ export interface CoachReport {
   nextRank: Rank | null;
   mistakes: Mistake[];
   weakest: [Skill, Skill];
+  ranks: Rank[];
+  fixes: Record<Skill, Fix>;
 }
+
+/** What fixes a skill: our drill, Aim Lab tasks, Valorant practice, the coach's cue. */
+export interface Fix { drill: string; aimlab: string[]; valorant: string; cue: string }
 
 export type BlockSource = 'ac' | 'al' | 'va';
 export interface Block { id: string; src: BlockSource; name: string; mins: number; note: string; target: string }
