@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/analyzer"]
+members = ["crates/analyzer", "crates/coach"]
 
 [profile.release]
 codegen-units = 1

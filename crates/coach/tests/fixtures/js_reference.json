@@ -1,0 +1,117 @@
+{
+ "skills": {
+  "flick": 655,
+  "precision": 420,
+  "tracking": 529,
+  "reaction": 586,
+  "placement": 516
+ },
+ "overall": 541,
+ "rank": "Gold",
+ "weakest": [
+  "precision",
+  "placement"
+ ],
+ "mistakes": [
+  [
+   "placement",
+   "Your crosshair sits below head height",
+   1.142
+  ],
+  [
+   "precision",
+   "Small corrections are shaky",
+   0.99
+  ],
+  [
+   "placement",
+   "Not enough headshots",
+   0.942
+  ],
+  [
+   "placement",
+   "Match headshot rate is low",
+   0.892
+  ],
+  [
+   "flick",
+   "You overshoot targets",
+   0.773
+  ]
+ ],
+ "plan": [
+  [
+   "Focus: Precision",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Precision drill",
+    "Microshot",
+    "Sixshot",
+    "Valorant practice"
+   ]
+  ],
+  [
+   "Focus: Crosshair placement",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Peek drill",
+    "Sixshot",
+    "Microshot",
+    "Valorant practice"
+   ]
+  ],
+  [
+   "Focus: Precision",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Precision drill",
+    "Microshot",
+    "Sixshot",
+    "Valorant practice"
+   ]
+  ],
+  [
+   "Focus: Crosshair placement",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Peek drill",
+    "Sixshot",
+    "Microshot",
+    "Valorant practice"
+   ]
+  ],
+  [
+   "Focus: Precision",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Precision drill",
+    "Microshot",
+    "Sixshot",
+    "Valorant practice"
+   ]
+  ],
+  [
+   "Mixed day",
+   [
+    "Gridshot",
+    "Flick drill",
+    "Precision drill",
+    "Sixshot",
+    "Sixshot",
+    "Deathmatch"
+   ]
+  ],
+  [
+   "Re-test day",
+   [
+    "Full assessment",
+    "Rest"
+   ]
+  ]
+ ]
+}
