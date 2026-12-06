@@ -1,6 +1,6 @@
-recordings/
-clips/
-data/
+/recordings/
+/clips/
+/data/
 __pycache__/
 *.pyc
 node_modules/

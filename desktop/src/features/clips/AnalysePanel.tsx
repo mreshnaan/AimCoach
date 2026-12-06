@@ -1,0 +1,38 @@
+// "Analyse new clips" with a progress bar fed by the Rust analyser's events.
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import type { AnalysisProgress } from '@/lib/types';
+
+interface Props {
+  running: boolean;
+  progress: AnalysisProgress | null;
+  message: string | null;
+  empty: boolean;
+  onAnalyse: () => void;
+  onImport: () => void;
+}
+
+export function AnalysePanel({ running, progress, message, empty, onAnalyse, onImport }: Props) {
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button size="lg" disabled={running} onClick={onAnalyse}>{running ? 'Analysing…' : 'Analyse new clips'}</Button>
+        {empty && !running && <Button size="lg" variant="outline" onClick={onImport}>Import saved results</Button>}
+        {message && <span className="text-sm text-muted-foreground" role="status">{message}</span>}
+      </div>
+      {running && progress && (
+        <div className="grid gap-1.5">
+          <Progress value={(100 * progress.done) / Math.max(1, progress.total)} aria-label="Analysis progress" />
+          <p className="text-sm text-muted-foreground">
+            {progress.done} of {progress.total} clips · {progress.clip}
+            {progress.error && <span className="text-red"> · failed: {progress.error}</span>}
+          </p>
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">
+        Reads the kill feed, headshots, deaths, ammo and shooting error from each Valorant clip in your clip folder
+        (set it in Settings). Analysis runs in the background; you can keep using the app.
+      </p>
+    </div>
+  );
+}
