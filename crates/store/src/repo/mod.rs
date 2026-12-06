@@ -3,5 +3,6 @@ pub mod clips;
 pub mod done;
 pub mod drills;
 pub mod logs;
+pub mod matches;
 pub mod settings;
 pub mod tests;

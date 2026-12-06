@@ -107,3 +107,32 @@ fn imports_the_browser_app_export() {
     let sample = serde_json::to_string(&sample_state(today())).unwrap();
     assert!(store::import::browser_state(&mut store, &sample).is_err());
 }
+
+#[test]
+fn a_match_goes_from_recording_to_analysed_and_keeps_its_numbers() {
+    use store::{MatchResult, MatchStatus};
+    let store = Store::open_in_memory().unwrap();
+    let m = store.matches();
+    let id = m.start("2026-12-07T20:00:00", "C:/rec/a.mp4").unwrap();
+    let other = m.start("2026-12-07T21:00:00", "C:/rec/b.mp4").unwrap();
+    assert_eq!(m.unfinished().unwrap().len(), 2);
+
+    m.ended(id, "2026-12-07T20:35:00", 2100.0).unwrap();
+    assert_eq!(m.get(id).unwrap().unwrap().status, MatchStatus::Analysing);
+    let result = MatchResult { kills: 18, deaths: 12, headshots: 5, shots: 400, json: "{}".into() };
+    m.analysed(id, &result).unwrap();
+    m.video_removed(id).unwrap();
+    m.failed(other, "no video").unwrap();
+
+    let row = m.get(id).unwrap().unwrap();
+    assert_eq!((row.status, row.kills, row.video), (MatchStatus::Done, 18, None));
+    assert!(m.unfinished().unwrap().is_empty());
+    let t = m.totals().unwrap();
+    assert_eq!((t.matches, t.kills, t.deaths, t.seconds), (1, 18, 12, 2100.0));
+    assert_eq!(m.list(10).unwrap()[0].id, other);
+
+    m.requeue(other).unwrap();
+    assert_eq!(m.unfinished().unwrap()[0].id, other);
+    assert!(m.delete(other).unwrap());
+    assert!(m.ended(other, "x", 1.0).is_err());
+}

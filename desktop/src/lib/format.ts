@@ -25,3 +25,9 @@ export const clock = (secs: number): string => {
   const s = Math.round(secs);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Seconds of play -> "3 h 20 min" / "45 min". */
+export const playTime = (secs: number): string => {
+  const mins = Math.round(secs / 60);
+  return mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
+};

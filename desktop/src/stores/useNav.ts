@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 import type { DrillId } from '@/lib/types';
 
-export const TAB_IDS = ['coach', 'ask', 'train', 'plan', 'progress', 'clips', 'settings'] as const;
+export const TAB_IDS = ['coach', 'ask', 'train', 'plan', 'progress', 'matches', 'clips', 'settings'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 export type DrillRequest = DrillId | 'full';
 

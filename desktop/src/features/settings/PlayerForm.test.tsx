@@ -6,6 +6,7 @@ import type { SettingsView } from '@/lib/types';
 
 const view: SettingsView = {
   playerName: '', outplayedDir: '%USERPROFILE%\Videos', ffmpeg: '', hasApiKey: false, clipDir: 'C:\Users\me\Videos', clipDirFound: true,
+  clipSource: 'outplayed', recorder: { dir: '', monitor: 0, fps: 30, encoder: 'h264_nvenc', keepVideos: false },
 };
 
 describe('PlayerForm', () => {

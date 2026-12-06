@@ -8,19 +8,21 @@ mod clip_row;
 mod commands;
 mod error;
 mod paths;
+mod recorder;
 mod sample_cleanup;
 mod secrets;
 mod state;
 
 use tauri::Manager;
 
-use commands::{ask, clips, coach, plan, progress, settings, train};
+use commands::{ask, clips, coach, matches, plan, progress, settings, train};
 
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let paths = paths::Paths::resolve(app.handle())?;
             app.manage(state::AppState::open(paths)?);
+            recorder::Recorder::start(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,6 +48,11 @@ fn main() {
             settings::import_browser_data,
             ask::ask_coach,
             ask::stop_coach,
+            matches::matches,
+            matches::match_totals,
+            matches::recorder_status,
+            matches::retry_match,
+            matches::delete_match,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aim Coach");

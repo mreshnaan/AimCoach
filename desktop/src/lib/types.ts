@@ -65,7 +65,16 @@ export interface ClipSummary {
 
 export interface AnalysisProgress { done: number; total: number; clip: string; error: string | null; finished: boolean }
 
-export interface AppSettings { playerName: string; outplayedDir: string; ffmpeg: string }
+export type ClipSource = 'outplayed' | 'recorder';
+/** Built-in recorder options (Rust `RecorderSettings`). */
+export interface RecorderSettings { dir: string; monitor: number; fps: number; encoder: string; keepVideos: boolean }
+export interface AppSettings {
+  playerName: string;
+  outplayedDir: string;
+  ffmpeg: string;
+  clipSource: ClipSource;
+  recorder: RecorderSettings;
+}
 export interface SettingsView extends AppSettings { hasApiKey: boolean; clipDir: string; clipDirFound: boolean }
 
 /** Commands reject with `{ message }`. */
@@ -96,5 +105,30 @@ export interface CoachReply {
   id: number;
   text: string;
   done: boolean;
+  error: string | null;
+}
+
+export type MatchStatus = 'recording' | 'analysing' | 'done' | 'failed';
+/** A recorded match, kept long-term; `video` is null once analysed and deleted. */
+export interface MatchRow {
+  id: number;
+  startedAt: string;
+  endedAt: string | null;
+  duration: number;
+  status: MatchStatus;
+  video: string | null;
+  kills: number;
+  deaths: number;
+  headshots: number;
+  shots: number;
+  error: string | null;
+}
+export interface MatchTotals { matches: number; kills: number; deaths: number; headshots: number; shots: number; seconds: number }
+/** What the recorder is doing. `recording` = [match id, started at]. */
+export interface RecorderStatus {
+  source: ClipSource;
+  gameRunning: boolean;
+  recording: [number, string] | null;
+  analysing: number | null;
   error: string | null;
 }

@@ -14,6 +14,12 @@ const MIGRATIONS: &[&str] = &[
          kills INTEGER NOT NULL, deaths INTEGER NOT NULL, headshots INTEGER NOT NULL, shots INTEGER NOT NULL,
          killer_agent TEXT, json TEXT NOT NULL);
      CREATE INDEX clips_by_time ON clips (recorded_at DESC);",
+    // 2: full matches from the built-in recorder (the video is deleted once analysed)
+    "CREATE TABLE matches (
+         id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT, duration REAL NOT NULL DEFAULT 0,
+         status TEXT NOT NULL, video TEXT, kills INTEGER NOT NULL DEFAULT 0, deaths INTEGER NOT NULL DEFAULT 0,
+         headshots INTEGER NOT NULL DEFAULT 0, shots INTEGER NOT NULL DEFAULT 0, error TEXT, json TEXT);
+     CREATE INDEX matches_by_time ON matches (started_at DESC);",
 ];
 
 /// Applies the migrations the database has not seen yet.

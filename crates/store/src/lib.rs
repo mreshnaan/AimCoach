@@ -1,4 +1,4 @@
-//! AimCoach's SQLite database: the player's coach data, settings and clip results.
+//! AimCoach's SQLite database: the player's coach data, settings, clip results and recorded matches.
 //! The app owns one [`Store`]; each table is reached through its repository.
 pub mod import;
 pub mod repo;
@@ -10,10 +10,11 @@ use anyhow::Result;
 use coach::State;
 use rusqlite::Connection;
 
-use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, settings::Settings, tests::Tests};
+use repo::{clips::Clips, done::Done, drills::Drills, logs::Logs, matches::Matches, settings::Settings, tests::Tests};
 
 pub use repo::clips::{ClipRow, ClipTotals};
 pub use repo::logs::LogRow;
+pub use repo::matches::{MatchResult, MatchRow, MatchStatus, MatchTotals};
 
 /// Settings keys used by the coach.
 pub const MATCH_STATS: &str = "match_stats";
@@ -51,6 +52,7 @@ impl Store {
     pub fn done(&self) -> Done<'_> { Done(&self.conn) }
     pub fn settings(&self) -> Settings<'_> { Settings(&self.conn) }
     pub fn clips(&self) -> Clips<'_> { Clips(&self.conn) }
+    pub fn matches(&self) -> Matches<'_> { Matches(&self.conn) }
 
     pub fn schema_version(&self) -> Result<usize> {
         schema::version(&self.conn)

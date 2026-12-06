@@ -5,15 +5,17 @@ import { TextField } from '@/components/TextField';
 import { Button } from '@/components/ui/button';
 import type { AppSettings, SettingsView } from '@/lib/types';
 
+type Fields = Pick<AppSettings, 'playerName' | 'outplayedDir' | 'ffmpeg'>;
+
 interface Props {
   view: SettingsView;
-  onSave: (s: AppSettings) => Promise<string>;
+  onSave: (s: Partial<AppSettings>) => Promise<string>;
 }
 
 export function PlayerForm({ view, onSave }: Props) {
-  const [form, setForm] = useState<AppSettings>({ playerName: view.playerName, outplayedDir: view.outplayedDir, ffmpeg: view.ffmpeg });
+  const [form, setForm] = useState<Fields>({ playerName: view.playerName, outplayedDir: view.outplayedDir, ffmpeg: view.ffmpeg });
   const [message, setMessage] = useState('');
-  const field = (key: keyof AppSettings) => ({
+  const field = (key: keyof Fields) => ({
     value: form[key],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }),
   });

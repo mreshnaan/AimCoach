@@ -2,6 +2,7 @@
 pub mod ask;
 pub mod clips;
 pub mod coach;
+pub mod matches;
 pub mod plan;
 pub mod progress;
 pub mod settings;

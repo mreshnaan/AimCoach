@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { AskPage } from '@/features/ask/AskPage';
 import { ClipsPage } from '@/features/clips/ClipsPage';
 import { CoachPage } from '@/features/coach/CoachPage';
+import { MatchesPage } from '@/features/matches/MatchesPage';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'train', label: 'Train' },
   { id: 'plan', label: 'Plan' },
   { id: 'progress', label: 'Progress' },
+  { id: 'matches', label: 'Matches' },
   { id: 'clips', label: 'Clips' },
   { id: 'settings', label: 'Settings' },
 ] as const satisfies readonly Tab<TabId>[];
@@ -27,6 +29,7 @@ const PAGES: Record<TabId, () => ReactNode> = {
   train: () => <TrainPage />,
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,
+  matches: () => <MatchesPage />,
   clips: () => <ClipsPage />,
   settings: () => <SettingsPage />,
 };

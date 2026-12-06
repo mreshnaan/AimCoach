@@ -2,11 +2,12 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
-  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchStats, PlanDay, Progress, RawDrills, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
+  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchRow, MatchStats, MatchTotals, PlanDay, Progress, RawDrills, RecorderStatus, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
 } from '@/lib/types';
 
 export const ANALYSIS_PROGRESS = 'analysis-progress';
 export const COACH_REPLY = 'coach-reply';
+export const RECORDER_STATUS = 'recorder-status';
 
 export const api = {
   coachReport: () => invoke<CoachReport>('coach_report'),
@@ -30,6 +31,12 @@ export const api = {
   clipTotals: () => invoke<ClipTotals>('clip_totals'),
   analyseClips: () => invoke<number>('analyse_clips'),
   importAnalysisDir: (dir?: string) => invoke<number>('import_analysis_dir', { dir: dir ?? null }),
+
+  matches: (limit: number) => invoke<MatchRow[]>('matches', { limit }),
+  matchTotals: () => invoke<MatchTotals>('match_totals'),
+  recorderStatus: () => invoke<RecorderStatus>('recorder_status'),
+  retryMatch: (id: number) => invoke<void>('retry_match', { id }),
+  deleteMatch: (id: number) => invoke<boolean>('delete_match', { id }),
 
   settings: () => invoke<SettingsView>('get_settings'),
   setApiKey: (key: string) => invoke<void>('set_api_key', { key }),
