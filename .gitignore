@@ -1,0 +1,10 @@
+recordings/
+clips/
+data/
+__pycache__/
+*.pyc
+node_modules/
+.env
+.venv/
+.pytest_cache/
+target/
