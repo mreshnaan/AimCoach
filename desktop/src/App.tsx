@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { CoachPage } from '@/features/coach/CoachPage';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
+import { TrainPage } from '@/features/train/TrainPage';
 import { useNav, type TabId } from '@/stores/useNav';
 
 const TABS = [
@@ -19,7 +20,7 @@ const TABS = [
 
 const PAGES: Record<TabId, () => ReactNode> = {
   coach: () => <CoachPage />,
-  train: () => <Placeholder title="Train" />,
+  train: () => <TrainPage />,
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,
   clips: () => <Placeholder title="Clips" />,
