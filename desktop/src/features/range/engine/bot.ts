@@ -1,13 +1,13 @@
-// A robot-style training bot built from simple shapes (no outside model): metal body, glowing visor, and a yellow
-// outline of fixed screen width so it reads at any distance. Legs walk while it moves; it always faces the player.
-// Geometries and materials are built once and shared by every bot.
+// A robot-style training bot built from simple shapes (our own design, no outside model): armoured metal body,
+// helmet with a glowing visor, rifle held at the ready, and a yellow outline of fixed screen width so it reads at
+// any distance. Legs step while it strafes; it always faces the player. Geometry and materials are shared.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /** Head centre height when standing, metres (eye level). */
 export const BOT_HEAD_Y = 1.62;
 
-const OUTLINE_PX = 2.2;
-const outlineUniforms = { viewport: { value: new THREE.Vector2(1920, 1080) }, px: { value: OUTLINE_PX }, color: { value: new THREE.Color(0xffd400) } };
+const outlineUniforms = { viewport: { value: new THREE.Vector2(1920, 1080) }, px: { value: 2.2 }, color: { value: new THREE.Color(0xffd400) } };
 
 /** Inverted hull pushed out along the normal in screen space: a constant-width outline. */
 const outlineMat = new THREE.ShaderMaterial({
@@ -17,8 +17,7 @@ const outlineMat = new THREE.ShaderMaterial({
     uniform vec2 viewport; uniform float px;
     void main() {
       vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      vec3 n = normalize(normalMatrix * normal);
-      vec2 dir = (projectionMatrix * vec4(n, 0.0)).xy;
+      vec2 dir = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy;
       float len = length(dir);
       if (len > 0.0) clip.xy += dir / len * (px * 2.0 / viewport) * clip.w;
       gl_Position = clip;
@@ -31,20 +30,25 @@ export function setOutlineViewport(width: number, height: number): void {
   outlineUniforms.viewport.value.set(width, height);
 }
 
-const metal = new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.38, metalness: 0.55 });
-const joint = new THREE.MeshStandardMaterial({ color: 0x565d68, roughness: 0.5, metalness: 0.4 });
-const visor = new THREE.MeshStandardMaterial({ color: 0x0a1a22, emissive: 0x38d6ff, emissiveIntensity: 1.4, roughness: 0.2 });
+const MAT = {
+  plate: new THREE.MeshStandardMaterial({ color: 0xc3c8cf, roughness: 0.35, metalness: 0.6 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0x4b525d, roughness: 0.5, metalness: 0.5 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x23272e, roughness: 0.45, metalness: 0.6 }),
+  visor: new THREE.MeshStandardMaterial({ color: 0x07161d, emissive: 0x38d6ff, emissiveIntensity: 1.6, roughness: 0.15 }),
+};
 
-const capsule = (r: number, len: number, sx = 1, sz = 1) => new THREE.CapsuleGeometry(r, len, 6, 14).scale(sx, 1, sz);
+const box = (w: number, h: number, d: number, r = 0.02) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2));
+const pill = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 6, 14);
 const ball = (r: number, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 18, 12).scale(sx, sy, sz);
 
 let shapes: ReturnType<typeof buildShapes> | null = null;
 function buildShapes() {
   return {
-    head: ball(0.13, 1, 1.12, 1.05), visor: new THREE.BoxGeometry(0.17, 0.05, 0.05), neck: capsule(0.045, 0.06),
-    chest: capsule(0.17, 0.2, 1.25, 0.75), belly: capsule(0.12, 0.1, 1, 0.8), hips: ball(0.13, 1.3, 0.7, 0.9),
-    shoulder: ball(0.07), upperArm: capsule(0.05, 0.22), forearm: capsule(0.045, 0.2), hand: ball(0.05),
-    thigh: capsule(0.07, 0.3), shin: capsule(0.055, 0.3), foot: ball(0.06, 0.8, 0.5, 1.6),
+    helmet: box(0.22, 0.25, 0.24, 0.08), visor: box(0.18, 0.055, 0.04, 0.02), antenna: pill(0.01, 0.1), neck: pill(0.045, 0.05),
+    chest: box(0.42, 0.3, 0.24, 0.07), core: ball(0.045), waist: pill(0.1, 0.08), hips: box(0.32, 0.14, 0.2, 0.05),
+    pad: box(0.16, 0.08, 0.17, 0.035), joint: ball(0.055), arm: pill(0.045, 1), hand: ball(0.045),
+    thigh: pill(0.075, 0.28), shin: pill(0.058, 0.28), guard: box(0.1, 0.24, 0.05, 0.02), foot: box(0.11, 0.06, 0.22, 0.025),
+    rifle: box(0.06, 0.1, 0.5, 0.015), barrel: pill(0.014, 0.22), mag: box(0.04, 0.12, 0.06, 0.01),
   };
 }
 
@@ -54,6 +58,17 @@ function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Mate
   parent.add(m);
   if (outline) m.add(new THREE.Mesh(geo, outlineMat));
   return m;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** An arm segment (unit-length capsule) stretched between two points. */
+function limb(parent: THREE.Object3D, geo: THREE.BufferGeometry, from: THREE.Vector3, to: THREE.Vector3): void {
+  const dir = to.clone().sub(from);
+  const m = part(parent, geo, MAT.frame, 0, 0);
+  m.position.copy(from).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+  m.scale.set(1, dir.length() / 1.09, 1);
 }
 
 interface Leg { hip: THREE.Group; knee: THREE.Group }
@@ -67,26 +82,42 @@ export class Bot {
   constructor() {
     const s = (shapes ??= buildShapes());
     const g = this.group;
-    part(g, s.head, metal, 0, BOT_HEAD_Y);
-    part(g, s.visor, visor, 0, BOT_HEAD_Y + 0.02, 0.11, false);
-    part(g, s.neck, joint, 0, 1.47);
-    part(g, s.chest, metal, 0, 1.27);
-    part(g, s.belly, joint, 0, 1.02);
-    part(g, s.hips, metal, 0, 0.9);
+    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    // head
+    part(g, s.helmet, MAT.plate, 0, BOT_HEAD_Y);
+    part(g, s.visor, MAT.visor, 0, BOT_HEAD_Y + 0.015, 0.115, false);
+    part(g, s.antenna, MAT.dark, 0.1, BOT_HEAD_Y + 0.16, -0.04);
+    part(g, s.neck, MAT.frame, 0, 1.46);
+    // torso
+    part(g, s.chest, MAT.plate, 0, 1.3);
+    part(g, s.core, MAT.visor, 0, 1.3, 0.12, false);
+    part(g, s.waist, MAT.frame, 0, 1.08);
+    part(g, s.hips, MAT.plate, 0, 0.93);
+    // arms holding the rifle at the ready
+    for (const [side, elbow, hand] of [[1, v(0.25, 1.1, 0.12), v(0.07, 1.1, 0.24)], [-1, v(-0.2, 1.16, 0.24), v(-0.03, 1.16, 0.44)]] as const) {
+      const shoulder = v(side * 0.27, 1.38, 0);
+      part(g, s.pad, MAT.plate, side * 0.28, 1.44);
+      part(g, s.joint, MAT.dark, shoulder.x, shoulder.y);
+      limb(g, s.arm, shoulder, elbow);
+      part(g, s.joint, MAT.dark, elbow.x, elbow.y, elbow.z);
+      limb(g, s.arm, elbow, hand);
+      part(g, s.hand, MAT.dark, hand.x, hand.y, hand.z);
+    }
+    part(g, s.rifle, MAT.dark, 0.02, 1.15, 0.32);
+    part(g, s.barrel, MAT.dark, 0.02, 1.17, 0.64).rotation.x = Math.PI / 2;
+    part(g, s.mag, MAT.frame, 0.02, 1.06, 0.38);
+    // legs
     for (const side of [-1, 1]) {
-      part(g, s.shoulder, joint, side * 0.25, 1.37);
-      part(g, s.upperArm, metal, side * 0.29, 1.2).rotation.z = side * 0.12;
-      part(g, s.forearm, metal, side * 0.32, 0.96);
-      part(g, s.hand, joint, side * 0.33, 0.8);
       const hip = new THREE.Group();
-      hip.position.set(side * 0.11, 0.85, 0);
+      hip.position.set(side * 0.11, 0.86, 0);
       g.add(hip);
-      part(hip, s.thigh, metal, 0, -0.2);
+      part(hip, s.thigh, MAT.frame, 0, -0.2);
       const knee = new THREE.Group();
       knee.position.y = -0.42;
       hip.add(knee);
-      part(knee, s.shin, metal, 0, -0.2);
-      part(knee, s.foot, joint, 0, -0.4, 0.05);
+      part(knee, s.shin, MAT.frame, 0, -0.2);
+      part(knee, s.guard, MAT.plate, 0, -0.16, 0.05);
+      part(knee, s.foot, MAT.dark, 0, -0.41, 0.04);
       this.legs.push({ hip, knee });
     }
   }
@@ -100,8 +131,8 @@ export class Bot {
     this.stride += moved * 6;
     const swing = Math.min(1, speed / 3) * 0.55;
     this.legs.forEach((l, i) => {
-      const phase = Math.sin(this.stride + i * Math.PI);
       // sideways steps: legs swing out to the side and the lifted knee bends
+      const phase = Math.sin(this.stride + i * Math.PI);
       l.hip.rotation.z = phase * swing * 0.6;
       l.knee.rotation.x = Math.max(0, -phase) * swing * 1.2;
     });
