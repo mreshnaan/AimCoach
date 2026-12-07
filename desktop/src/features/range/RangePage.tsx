@@ -54,9 +54,15 @@ export function RangePage() {
   }, [takeDrill]);
 
   const def = TASKS.find((t) => t.id === taskId) ?? TASKS[0];
-  const gun = pack?.guns.find((g) => g.id === (def.gun ?? gunId)) ?? pack?.guns.find((g) => g.id === gunId) ?? pack?.guns[0];
-  const play = (id = taskId) => {
+  const gun = pack?.guns.find((g) => g.id === gunId) ?? pack?.guns[0];
+  /** Picking a task switches to its suggested gun; the player can still pick another. */
+  const pickTask = (id: string) => {
     setTaskId(id);
+    const suggested = TASKS.find((t) => t.id === id)?.gun;
+    if (suggested) setGunId(suggested);
+  };
+  const play = (id = taskId) => {
+    if (id !== taskId) pickTask(id);
     setStage({ kind: 'play', run: Date.now() });
   };
 
@@ -86,9 +92,9 @@ export function RangePage() {
       ) : (
         <>
           {stage.kind === 'menu' && stage.note && <p className="text-muted-foreground">{stage.note}</p>}
-          <TaskGrid tasks={TASKS} selected={taskId} onSelect={setTaskId} onPlay={play} />
+          <TaskGrid tasks={TASKS} selected={taskId} onSelect={pickTask} onPlay={play} />
           <div className="grid gap-2">
-            <h3 className="text-lg">Gun {def.gun && <span className="text-sm text-muted-foreground">({gun?.name} for this task)</span>}</h3>
+            <h3 className="text-lg">Gun {def.gun && <span className="text-sm text-muted-foreground">({pack?.guns.find((g) => g.id === def.gun)?.name ?? def.gun} suggested for this task)</span>}</h3>
             {pack && <ChoiceRow label="Gun" items={pack.guns} selected={gun?.id ?? ''} onSelect={setGunId} />}
             {pack && !pack.imported && (
               <p className="text-sm text-muted-foreground">
