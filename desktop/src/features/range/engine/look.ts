@@ -1,14 +1,26 @@
 // Mouse look with pointer lock, at the player's in-game sensitivity (the game turns 0.07 degrees per count at sens 1).
 const YAW_PER_COUNT = 0.07;
 
+export interface ZoomSens { ads: number; scoped: number }
+export const SAME_FEEL: ZoomSens = { ads: 1, scoped: 1 };
+/** Zoom from which a sight counts as a scope. */
+export const SCOPE_ZOOM = 2.4;
+
 export class Look {
   /** Degrees; yaw positive = right, pitch positive = up. */
   yaw = 0;
   pitch = 0;
-  /** Extra scale while scoped (the game keeps the same feel at zoom by default: 1 / zoom). */
+  /** Extra scale while zoomed in. */
   zoomScale = 1;
+  /** Sensitivity multipliers while aiming down sights and scoped (the game's settings; 1 = same feel as hip). */
+  zoomSens: ZoomSens = { ...SAME_FEEL };
 
   constructor(public sens: number) {}
+
+  /** Zoomed in at `zoom` (1 = not): the multiplier for that zoom over the zoom, as the game does. */
+  zoomed(zoom: number, scoped: boolean): void {
+    this.zoomScale = zoom > 1 ? (scoped ? this.zoomSens.scoped : this.zoomSens.ads) / zoom : 1;
+  }
 
   move(dx: number, dy: number): void {
     const k = YAW_PER_COUNT * this.sens * this.zoomScale;

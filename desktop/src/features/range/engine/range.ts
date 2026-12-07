@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Sounds } from '@/features/range/engine/audio';
 import { setOutlineViewport } from '@/features/range/engine/bot';
 import { Effects } from '@/features/range/engine/effects';
-import { Look } from '@/features/range/engine/look';
+import { Look, SCOPE_ZOOM } from '@/features/range/engine/look';
 import { Body } from '@/features/range/engine/move/body';
 import { buildRoom, makeRenderer, WALL_Z, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
 import { Bullets } from '@/features/range/engine/bullets';
@@ -242,7 +242,8 @@ export class Range {
     this.adsBlend = Math.max(0, Math.min(1, this.adsBlend + (wantAds ? dt : -dt) / transition));
     w.zoom = this.adsBlend > 0.5 ? 1 : 0;
     const zoom = this.zoom();
-    this.look.zoomScale = 1 / zoom;
+    const level = this.gun.stability.ads?.levels[0]?.zoomMultiplier ?? 1;
+    this.look.zoomed(w.zoom > 0 ? level : 1, level >= SCOPE_ZOOM);
 
     // the view (and the crosshair with it) follows the recoil; bullets go where the gun points
     const cam = w.camera();
@@ -264,7 +265,7 @@ export class Range {
       }
     }
     this.effects.update(dt);
-    const scoped = zoom >= 2.4;
+    const scoped = zoom >= SCOPE_ZOOM;
     this.view.update(dt, this.adsBlend, scoped, w.reloading(tick));
     this.renderer.render(this.room.scene, this.camera);
     this.view.render(this.renderer);

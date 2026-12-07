@@ -1,10 +1,13 @@
 // Full-window 3D range for one run. Click to lock the mouse and start; Esc pauses (resume, restart, quit).
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+
+import type { ZoomSens } from '@/features/range/engine/look';
 
 import type { Backdrop } from '@/features/range/engine/scene';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
 import { usePointerLockRun } from '@/features/range/hooks/usePointerLockRun';
 import { useRangeEngine } from '@/features/range/hooks/useRangeEngine';
+import { useZoomSens } from '@/features/range/hooks/useZoomSens';
 import { Hud } from '@/features/range/Hud';
 import { PauseMenu } from '@/features/range/PauseMenu';
 import type { Result, TaskDef } from '@/features/range/tasks/task';
@@ -46,6 +49,11 @@ export function RangeView({ pack, gun, def, sens, onSens, backdrop, onDone }: Pr
     if (range.current) range.current.look.sens = v;
     onSens(v);
   };
+  const [zoomSens, saveZoomSens] = useZoomSens();
+  useEffect(() => {
+    if (range.current) range.current.look.zoomSens = zoomSens;
+  }, [range, zoomSens]);
+  const changeZoomSens = (z: ZoomSens) => saveZoomSens(z);
 
   return (
     <div className="fixed inset-0 z-50 bg-black select-none" onContextMenu={(e) => e.preventDefault()}>
@@ -57,14 +65,14 @@ export function RangeView({ pack, gun, def, sens, onSens, backdrop, onDone }: Pr
             <h3 className="text-3xl">{def.name}</h3>
             <p className="text-muted-foreground">{def.blurb}</p>
             <p className="text-lg">{lockError ? "Couldn't lock the mouse. Click again to start" : 'Click to start'}</p>
-            <p className="text-sm text-muted-foreground">{gun.name} · left click fire · right click aim · R reload · Esc pause</p>
+            <p className="text-sm text-muted-foreground">{gun.name} · WASD move · Shift walk · Ctrl crouch · Space jump · right click {gun.id === 'bucky' ? 'alt-fire' : 'aim'} · R reload · Esc pause</p>
             <p className="text-sm text-muted-foreground">Esc goes back to the task list</p>
           </div>
         </div>
       )}
       {phase === 'paused' && (
         <PauseMenu
-          def={def} hud={hud} sens={sens} onSens={changeSens} onResume={lock} onRestart={restart}
+          def={def} hud={hud} sens={sens} onSens={changeSens} zoomSens={zoomSens} onZoomSens={changeZoomSens} onResume={lock} onRestart={restart}
           onQuit={() => {
             range.current?.stop();
             end(null);

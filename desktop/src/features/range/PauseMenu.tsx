@@ -1,7 +1,8 @@
-// The pause panel: the run so far, resume / restart / quit, and sensitivity.
+// The pause panel: the run so far, resume / restart / quit, and sensitivity (plus the ADS and scoped multipliers).
 import type { ReactNode } from 'react';
 
 import { Input } from '@/components/ui/input';
+import type { ZoomSens } from '@/features/range/engine/look';
 import type { Hud } from '@/features/range/engine/range';
 import type { TaskDef } from '@/features/range/tasks/task';
 
@@ -10,6 +11,8 @@ interface Props {
   hud: Hud | null;
   sens: number;
   onSens: (sens: number) => void;
+  zoomSens: ZoomSens;
+  onZoomSens: (z: ZoomSens) => void;
   onResume: () => void;
   onRestart: () => void;
   onQuit: () => void;
@@ -32,9 +35,23 @@ function Action({ label, hint, danger, onClick }: { label: string; hint: string;
   );
 }
 
+/** A zoom sensitivity multiplier, as in the game's settings (1 = same feel as from the hip). */
+function ZoomField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="flex items-center justify-between gap-4 px-3 text-base text-muted-foreground">
+      {label}
+      <Input type="number" min={0.01} max={5} step={0.01} defaultValue={value} className="w-28 text-right"
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          if (v > 0 && v <= 5) onChange(v);
+        }} />
+    </label>
+  );
+}
+
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export function PauseMenu({ def, hud, sens, onSens, onResume, onRestart, onQuit }: Props) {
+export function PauseMenu({ def, hud, sens, onSens, zoomSens, onZoomSens, onResume, onRestart, onQuit }: Props) {
   const rate = hud && hud.shots ? Math.round((hud.hits / hud.shots) * 100) : null;
   return (
     <div className="absolute inset-0 flex bg-black/45">
@@ -61,6 +78,8 @@ export function PauseMenu({ def, hud, sens, onSens, onResume, onRestart, onQuit 
               if (v > 0 && v <= 10) onSens(v);
             }} />
         </label>
+        <ZoomField label="ADS sensitivity ×" value={zoomSens.ads} onChange={(ads) => onZoomSens({ ...zoomSens, ads })} />
+        <ZoomField label="Scoped sensitivity ×" value={zoomSens.scoped} onChange={(scoped) => onZoomSens({ ...zoomSens, scoped })} />
         <div className="mt-auto border-t pt-3">
           <Action label="Quit run" hint="Q" danger onClick={onQuit} />
         </div>
