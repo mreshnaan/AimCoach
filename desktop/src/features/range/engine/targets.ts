@@ -41,7 +41,8 @@ export class Targets {
   /** Called for every new target (the spawn sound). */
   onSpawn: (() => void) | null = null;
 
-  constructor(private readonly scene: THREE.Scene) {}
+  /** `ball`: the default ball colour (it depends on the backdrop). */
+  constructor(private readonly scene: THREE.Scene, private readonly ball: number = COLORS.ball) {}
 
   private material(color: number): THREE.Material {
     let m = this.mats.get(color);
@@ -53,7 +54,7 @@ export class Targets {
   }
 
   spawn(pos: THREE.Vector3, radius: number, now: number, opts: { velocity?: THREE.Vector3; color?: number; tag?: number } = {}): Target {
-    const mesh = new THREE.Mesh(this.geo, this.material(opts.color ?? COLORS.ball));
+    const mesh = new THREE.Mesh(this.geo, this.material(opts.color ?? this.ball));
     mesh.position.copy(pos);
     mesh.scale.setScalar(radius);
     this.scene.add(mesh);

@@ -106,7 +106,7 @@ export class ClickTask implements Task {
     this.points += 60 + Math.round(90 * Math.max(0, 1 - took / 1.5));
     this.info.delete(hit.id);
     ctx.targets.remove(hit);
-    ctx.effects.burst(hit.mesh.position, this.c.radius, 0xff4655);
+    ctx.effects.burst(hit.mesh.position, this.c.radius, (hit.mesh.material as THREE.MeshStandardMaterial).color.getHex());
     this.spawn(ctx);
   }
 

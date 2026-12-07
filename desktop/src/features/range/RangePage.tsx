@@ -12,8 +12,8 @@ const BACKDROP_IDS = BACKDROPS.map((b) => b.id);
 
 export function RangePage() {
   const pack = useWeaponPack();
-  const sens = useSensitivity();
-  const [backdrop, setBackdrop] = useStoredChoice<Backdrop>('aimcoach.range.backdrop', BACKDROP_IDS, 'sky');
+  const [sens, saveSens] = useSensitivity();
+  const [backdrop, setBackdrop] = useStoredChoice<Backdrop>('aimcoach.range.backdrop', BACKDROP_IDS, 'light');
   const flow = useRunFlow();
   const go = useNav((s) => s.go);
   const gun = pack?.guns.find((g) => g.id === flow.gunId) ?? pack?.guns[0];
@@ -41,7 +41,7 @@ export function RangePage() {
       )}
       {stage.kind === 'play' && pack && gun && (
         <RangeView
-          key={stage.run} pack={pack} gun={gun} def={flow.def} sens={sens ?? DEFAULT_SENS} backdrop={backdrop}
+          key={stage.run} pack={pack} gun={gun} def={flow.def} sens={sens ?? DEFAULT_SENS} onSens={saveSens} backdrop={backdrop}
           onDone={(result) => flow.finish(result, gun.name)}
         />
       )}

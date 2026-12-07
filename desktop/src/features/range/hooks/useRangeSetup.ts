@@ -1,5 +1,5 @@
 // What the Train screen needs before a run: the weapon pack and the player's in-game sensitivity.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { loadPack, type Pack } from '@/features/range/engine/weapons';
 import { api } from '@/lib/api';
@@ -21,7 +21,7 @@ export function useWeaponPack(): Pack | null {
 }
 
 /** The sensitivity saved with the player's match stats; null when not set. */
-export function useSensitivity(): number | null {
+export function useSensitivity(): [number | null, (sens: number) => void] {
   const [sens, setSens] = useState<number | null>(null);
   useEffect(() => {
     let live = true;
@@ -30,5 +30,10 @@ export function useSensitivity(): number | null {
       live = false;
     };
   }, []);
-  return sens;
+  /** Uses a new sensitivity now and saves it with the match stats (the coach reads it from there too). */
+  const save = useCallback((value: number) => {
+    setSens(value);
+    void api.matchStats().then((m) => api.setMatchStats({ ...m, sens: value })).catch(() => undefined);
+  }, []);
+  return [sens, save];
 }

@@ -22,6 +22,9 @@ export interface Hud {
   reloading: boolean;
   scoped: boolean;
   label: string;
+  /** Trigger pulls this run, and pulls that hit. */
+  shots: number;
+  hits: number;
 }
 
 const D2R = Math.PI / 180;
@@ -53,6 +56,10 @@ export class Range {
   private adsBlend = 0;
   private elapsed = 0;
   private hudAt = 0;
+  private paused = false;
+  /** Trigger pulls this run, and pulls that hit something. */
+  private shots = 0;
+  private hits = 0;
 
   constructor(canvas: HTMLCanvasElement, pack: Pack, sens: number, backdrop: Backdrop, private readonly onHud: (h: Hud) => void,
     private readonly onDone: (r: Result) => void, private readonly rand: () => number = Math.random) {
@@ -60,7 +67,7 @@ export class Range {
     this.room = buildRoom(backdrop, pack.range.sky);
     this.camera.position.set(0, EYE_HEIGHT, 0);
     this.camera.rotation.order = 'YXZ';
-    this.targets = new Targets(this.room.scene);
+    this.targets = new Targets(this.room.scene, this.room.targetColor);
     this.effects = new Effects(this.room.scene);
     this.sounds = new Sounds(pack.hitSounds, pack.range.spawnSound);
     this.targets.onSpawn = () => this.sounds.spawn();
@@ -93,6 +100,9 @@ export class Range {
     this.task = task;
     this.elapsed = 0;
     this.ctx.now = 0;
+    this.shots = 0;
+    this.hits = 0;
+    this.paused = false;
     task.start(this.ctx);
   }
 
@@ -101,6 +111,13 @@ export class Range {
     this.task = null;
     this.held = false;
     this.targets.clear();
+  }
+
+  /** Freezes the run (time, targets, gun) while the pause menu is open. */
+  pause(on: boolean): void {
+    this.paused = on;
+    this.held = false;
+    this.ads = false;
   }
 
   resize(): void {
@@ -117,8 +134,8 @@ export class Range {
   }
 
   trigger(down: boolean): void {
-    this.held = down;
-    if (down && !this.gun.auto) this.fire();
+    this.held = down && !this.paused;
+    if (this.held && !this.gun.auto) this.fire();
   }
 
   aimDown(down: boolean): void {
@@ -168,6 +185,8 @@ export class Range {
       else this.effects.burst(h.point, 0.08, 0xffffff);
       this.sounds.hit(head);
     }
+    this.shots++;
+    if (hits.size) this.hits++;
     this.task.shot(this.ctx, { hits: [...hits.values()], dir: first! });
     if (this.weapon.ammo === 0) this.weapon.reload(this.elapsed);
   }
@@ -184,7 +203,9 @@ export class Range {
     this.frame = requestAnimationFrame(this.tick);
     const dt = Math.min(0.05, (t - this.last) / 1000);
     this.last = t;
-    this.elapsed += dt;
+    // paused: the clock stops, the scene still draws
+    const step = this.paused ? 0 : dt;
+    this.elapsed += step;
     const w = this.weapon;
     w.update(this.elapsed);
     const transition = this.gun.stability.ads?.transitionSeconds || 0.15;
@@ -203,11 +224,11 @@ export class Range {
     this.camera.fov = verticalFov(hFov, this.camera.aspect);
     this.camera.updateProjectionMatrix();
 
-    if (this.task) {
+    if (this.task && !this.paused) {
       this.ctx.now = this.elapsed;
       this.ctx.firing = this.held;
-      this.targets.step(dt);
-      const going = this.task.update(this.ctx, dt);
+      this.targets.step(step);
+      const going = this.task.update(this.ctx, step);
       if (!going || this.ctx.now >= this.task.seconds) {
         const result = this.task.result();
         this.stop();
@@ -224,7 +245,7 @@ export class Range {
       this.hudAt = t;
       this.onHud({
         left: this.task ? Math.max(0, this.task.seconds - this.elapsed) : 0, score: this.task?.score() ?? 0,
-        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(this.elapsed), scoped, label: this.task?.label?.() ?? '',
+        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(this.elapsed), scoped, label: this.task?.label?.() ?? '', shots: this.shots, hits: this.hits,
       });
     }
   };
