@@ -123,7 +123,7 @@ export class SwingTask implements Task {
 
   shot(ctx: Ctx, e: ShotEvent): void {
     const a = this.actor;
-    const hit = this.combat.shot(ctx, e, a ? [a.bot] : [], () => (a && a.openAt >= 0 ? a.openAt : (a?.start ?? ctx.now)));
+    const hit = this.combat.shot(ctx, e, a ? [a.bot] : [], () => (a && a.openAt >= 0 ? a.openAt : (a?.start ?? ctx.now)))[0];
     if (!a) return;
     if (hit?.killed) {
       this.clear(ctx, this.c.afterKill);

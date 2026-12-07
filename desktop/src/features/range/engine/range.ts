@@ -6,11 +6,13 @@ import { setOutlineViewport } from '@/features/range/engine/bot';
 import { Effects } from '@/features/range/engine/effects';
 import { Look } from '@/features/range/engine/look';
 import { buildRoom, EYE_HEIGHT, makeRenderer, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
-import { Targets, type Target } from '@/features/range/engine/targets';
+import { Bullets } from '@/features/range/engine/bullets';
+import { HEAVY } from '@/features/range/engine/damage';
+import { Targets } from '@/features/range/engine/targets';
 import { Viewmodel } from '@/features/range/engine/viewmodel';
 import { Weapon } from '@/features/range/engine/weapon';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
-import type { Ctx, Result, Task } from '@/features/range/tasks/task';
+import type { Ctx, Result, ShotHit, Task } from '@/features/range/tasks/task';
 import { api } from '@/lib/api';
 
 export const H_FOV = 103;
@@ -45,7 +47,7 @@ export class Range {
   private effects: Effects;
   private view = new Viewmodel();
   private sounds: Sounds;
-  private ray = new THREE.Raycaster();
+  private bullets: Bullets;
   private gun!: Gun;
   private weapon!: Weapon;
   private task: Task | null = null;
@@ -70,12 +72,13 @@ export class Range {
     this.camera.rotation.order = 'YXZ';
     this.targets = new Targets(this.room.scene, this.room.targetColor);
     this.effects = new Effects(this.room.scene);
+    this.bullets = new Bullets(this.targets);
     this.sounds = new Sounds(pack.hitSounds, pack.range.spawnSound);
     this.targets.onSpawn = () => this.sounds.spawn();
     const sprite = pack.range.headshots.find((f) => f.includes('classic')) ?? pack.range.headshots[0];
     if (sprite) void api.weaponPackFile(`range/${sprite}`).then((b) => this.effects.setHeadshotSprite(b)).catch(() => undefined);
     this.look = new Look(sens);
-    this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand, cover: [] };
+    this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand, cover: [], armor: pack.rules.armor?.heavy ?? HEAVY };
     this.setGun(pack.guns[0]);
     this.resize();
     this.last = performance.now();
@@ -164,26 +167,15 @@ export class Range {
     }
     this.view.shoot();
     this.sounds.shot(this.gun.id);
-    const hits = new Map<number, { target: Target; point: THREE.Vector3 }>();
+    const hits = new Map<number, ShotHit>();
     let first: THREE.Vector3 | null = null;
     const solid = [...this.room.walls, ...this.ctx.cover];
     for (const p of shot.pellets) {
       const dir = direction(this.look.yaw + p.yaw, this.look.pitch + p.pitch);
       first ??= dir.clone();
-      this.ray.set(this.camera.position, dir);
-      const wall = this.ray.intersectObjects(solid, false)[0];
-      const hit = this.targets.hit(this.camera.position, dir);
-      // a target counts only in front of the nearest wall or cover
-      if (hit && (!wall || hit.distance < wall.distance)) {
-        const point = this.camera.position.clone().addScaledVector(dir, hit.distance);
-        if (!hits.has(hit.target.id)) hits.set(hit.target.id, { target: hit.target, point });
-        this.effects.tracer(this.muzzle(), point);
-        continue;
-      }
-      if (wall?.face) {
-        this.effects.mark(wall.point, wall.face.normal.clone().transformDirection(wall.object.matrixWorld));
-        this.effects.tracer(this.muzzle(), wall.point);
-      }
+      const path = this.bullets.trace(this.camera.position, dir, solid, this.gun.damage, hits);
+      if (path.wall) this.effects.mark(path.wall.point, path.wall.normal);
+      if (path.end) this.effects.tracer(this.muzzle(), path.end);
     }
     for (const h of hits.values()) {
       const head = h.target.tag === 1;

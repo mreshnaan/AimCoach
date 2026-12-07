@@ -78,12 +78,13 @@ export class BotStrafeTask implements Task {
 
   shot(ctx: Ctx, e: ShotEvent): void {
     const live = this.lanes.filter((l) => l.bot);
-    const hit = this.combat.shot(ctx, e, live.map((l) => l.bot!), (b) => live.find((l) => l.bot === b)!.spawnedAt);
-    if (!hit?.killed) return;
-    const lane = live.find((l) => l.bot === hit.bot)!;
-    hit.bot.remove(ctx);
-    lane.bot = null;
-    lane.back = ctx.now + RESPAWN;
+    for (const hit of this.combat.shot(ctx, e, live.map((l) => l.bot!), (b) => live.find((l) => l.bot === b)!.spawnedAt)) {
+      if (!hit.killed) continue;
+      const lane = live.find((l) => l.bot === hit.bot)!;
+      hit.bot.remove(ctx);
+      lane.bot = null;
+      lane.back = ctx.now + RESPAWN;
+    }
   }
 
   score(): number {

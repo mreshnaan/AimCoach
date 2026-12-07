@@ -1,6 +1,6 @@
 // Shared bookkeeping for bot drills: which bot a shot hit, damage and kills, time to kill, and (when bots shoot
 // back) the player's health, the red wash when hit and the bot's tracer.
-import { BotActor, damage, HEAD } from '@/features/range/tasks/botActor';
+import { HEAD, type BotActor } from '@/features/range/tasks/botActor';
 import { mean, ms, pct } from '@/features/range/tasks/measure';
 import { Tint } from '@/features/range/tasks/tint';
 import type { Ctx, ShotEvent } from '@/features/range/tasks/task';
@@ -39,24 +39,28 @@ export class Combat {
     return this.hp <= 0;
   }
 
-  /** Applies one shot to `bots` (head hits first). `shownAt` gives when a bot came into view, for time to kill. */
-  shot(ctx: Ctx, e: ShotEvent, bots: BotActor[], shownAt: (b: BotActor) => number): Hit | null {
+  /**
+   * Applies one trigger pull to `bots`: each takes the summed damage of every pellet that hit it (bullets pass
+   * through bodies, so one pull can hit several). `shownAt` gives when a bot came into view, for time to kill.
+   */
+  shot(ctx: Ctx, e: ShotEvent, bots: BotActor[], shownAt: (b: BotActor) => number): Hit[] {
     this.shots++;
+    const out: Hit[] = [];
     for (const bot of bots) {
-      const hit = e.hits.find((h) => h.target.tag === HEAD && bot.owns(h.target)) ?? e.hits.find((h) => bot.owns(h.target));
-      if (!hit) continue;
-      this.hits++;
-      const head = hit.target.tag === HEAD;
-      bot.hp -= damage(head);
-      const killed = bot.hp <= 0;
+      const mine = e.hits.filter((h) => bot.owns(h.target));
+      if (!mine.length || !bot.alive) continue;
+      const head = mine.some((h) => h.target.tag === HEAD);
+      bot.hurt(mine.reduce((sum, h) => sum + h.damage, 0));
+      const killed = !bot.alive;
       if (killed) {
         this.kills++;
         if (head) this.headKills++;
         this.ttk.push((ctx.now - shownAt(bot)) * 1000);
       }
-      return { bot, head, killed };
+      out.push({ bot, head, killed });
     }
-    return null;
+    if (out.length) this.hits++;
+    return out;
   }
 
   /**

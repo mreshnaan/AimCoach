@@ -2,7 +2,7 @@ import { BUILT_IN, parsePack } from '@/features/range/engine/weapons';
 
 describe('weapon pack', () => {
   it('falls back to the built-in rifle', () => {
-    expect(parsePack(null)).toEqual({ guns: [BUILT_IN], hitSounds: [], range: { sky: null, spawnSound: null, headshots: [] }, imported: false });
+    expect(parsePack(null)).toEqual({ guns: [BUILT_IN], rules: { movement: null, eye: null, armor: null }, hitSounds: [], range: { sky: null, spawnSound: null, headshots: [] }, imported: false });
   });
 
   it('orders guns and marks semi-automatics', () => {

@@ -1,6 +1,7 @@
 // What a range task sees and must provide.
 import type * as THREE from 'three';
 
+import type { ArmorKind } from '@/features/range/engine/damage';
 import type { Effects } from '@/features/range/engine/effects';
 import type { Target, Targets } from '@/features/range/engine/targets';
 import type { RawDrills } from '@/lib/types';
@@ -20,11 +21,25 @@ export interface Ctx {
   rand: () => number;
   /** Solid scene pieces the task added (boxes, pillars): they stop bullets. */
   cover: THREE.Object3D[];
+  /** The armour bots wear (heavy, like openvaim's bots); null = none. */
+  armor: ArmorKind | null;
 }
 
-/** One trigger pull: what the bullets hit (a target at most once). */
+/** What one trigger pull did to one target: every pellet that hit it, summed. */
+export interface ShotHit {
+  target: Target;
+  /** Where the first pellet hit. */
+  point: THREE.Vector3;
+  /** Metres from the eye. */
+  distance: number;
+  /** Damage from the gun's table (bot parts; 0 for plain targets). */
+  damage: number;
+  pellets: number;
+}
+
+/** One trigger pull: what the bullets hit (each target once, pellets summed). */
 export interface ShotEvent {
-  hits: { target: Target; point: THREE.Vector3 }[];
+  hits: ShotHit[];
   /** The first bullet's direction. */
   dir: THREE.Vector3;
 }

@@ -9,8 +9,10 @@ export interface Target {
   velocity: THREE.Vector3;
   /** Seconds since spawn (for reaction timing). */
   spawnedAt: number;
-  /** Free slot for the task (lane, hits left...). */
+  /** Free slot for the task (lane, hits left...); for bot parts the body zone. */
   tag: number;
+  /** Bot parts share their bot's owner id (bullets pass through a bot, once); 0 = a plain target that stops bullets. */
+  owner: number;
 }
 
 /** Distance along the ray to a sphere, or null when it misses. `dir` must be unit length. */
@@ -53,14 +55,14 @@ export class Targets {
     return m;
   }
 
-  spawn(pos: THREE.Vector3, radius: number, now: number, opts: { velocity?: THREE.Vector3; color?: number; tag?: number; hidden?: boolean } = {}): Target {
+  spawn(pos: THREE.Vector3, radius: number, now: number, opts: { velocity?: THREE.Vector3; color?: number; tag?: number; hidden?: boolean; owner?: number } = {}): Target {
     const mesh = new THREE.Mesh(this.geo, this.material(opts.color ?? this.ball));
     mesh.position.copy(pos);
     mesh.scale.setScalar(radius);
     // hidden: hit-tested but not drawn (part of a larger shape)
     mesh.visible = !opts.hidden;
     this.scene.add(mesh);
-    const t: Target = { id: this.next++, mesh, radius, velocity: opts.velocity ?? new THREE.Vector3(), spawnedAt: now, tag: opts.tag ?? 0 };
+    const t: Target = { id: this.next++, mesh, radius, velocity: opts.velocity ?? new THREE.Vector3(), spawnedAt: now, tag: opts.tag ?? 0, owner: opts.owner ?? 0 };
     this.list.push(t);
     this.onSpawn?.();
     return t;
@@ -89,6 +91,16 @@ export class Targets {
       if (d !== null && (!best || d < best.distance)) best = { target, distance: d };
     }
     return best;
+  }
+
+  /** Every target the ray hits closer than `max`, nearest first. */
+  along(origin: THREE.Vector3, dir: THREE.Vector3, max = Infinity): { target: Target; distance: number }[] {
+    const out: { target: Target; distance: number }[] = [];
+    for (const target of this.list) {
+      const d = raySphere(origin, dir, target.mesh.position, target.radius);
+      if (d !== null && d < max) out.push({ target, distance: d });
+    }
+    return out.sort((a, b) => a.distance - b.distance);
   }
 
   setColor(t: Target, color: number): void {

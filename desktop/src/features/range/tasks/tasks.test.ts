@@ -4,7 +4,7 @@ import { Assessment } from '@/features/range/tasks/assessment';
 import { ClickTask } from '@/features/range/tasks/click';
 import { coachTask, TASKS } from '@/features/range/tasks/index';
 import type { Ctx } from '@/features/range/tasks/task';
-import { testContext } from '@/features/range/tasks/testing';
+import { shotAt, testContext } from '@/features/range/tasks/testing';
 import { TrackTask } from '@/features/range/tasks/track';
 
 const context = () => testContext();
@@ -19,7 +19,7 @@ describe('range tasks', () => {
     expect(ctx.targets.list).toHaveLength(1);
     const ball = ctx.targets.list[0];
     ctx.now = 0.4;
-    task.shot(ctx, { hits: [{ target: ball, point: ball.mesh.position.clone() }], dir: at(ctx, ball.mesh.position) });
+    task.shot(ctx, shotAt(ctx, ball));
     expect(ctx.targets.list).toHaveLength(1);
     expect(ctx.targets.list[0]).not.toBe(ball);
     task.shot(ctx, { hits: [], dir: new THREE.Vector3(0, 1, 0) });
@@ -72,12 +72,13 @@ describe('bot tasks', () => {
     task.start(ctx);
     const parts = () => ctx.targets.list;
     const head = () => parts().find((t) => t.tag === 1)!;
-    const shoot = (t: typeof ctx.targets.list[number]) => task.shot(ctx, { hits: [{ target: t, point: t.mesh.position.clone() }], dir: new THREE.Vector3(0, 0, -1) });
+    const shoot = (t: typeof ctx.targets.list[number]) => task.shot(ctx, shotAt(ctx, t));
     shoot(head());
     expect(task.score()).toBe(150);
     expect(parts()).toHaveLength(0);
     ctx.now = 1;
     task.update(ctx, 0.016);
+    // heavy armour: a 40 damage body shot takes 26 armour and 14 health, so four of them kill
     const body = parts().find((t) => t.tag === 0)!;
     for (let i = 0; i < 3; i++) shoot(body);
     expect(parts().length).toBeGreaterThan(0);

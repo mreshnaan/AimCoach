@@ -93,10 +93,10 @@ export class ClearTask implements Task {
   }
 
   shot(ctx: Ctx, e: ShotEvent): void {
-    const hit = this.combat.shot(ctx, e, this.holders.map((h) => h.bot), () => this.roundAt);
-    if (!hit?.killed) return;
-    hit.bot.remove(ctx);
-    this.holders = this.holders.filter((h) => h.bot !== hit.bot);
+    const dead = this.combat.shot(ctx, e, this.holders.map((h) => h.bot), () => this.roundAt).filter((h) => h.killed).map((h) => h.bot);
+    if (!dead.length) return;
+    for (const bot of dead) bot.remove(ctx);
+    this.holders = this.holders.filter((h) => !dead.includes(h.bot));
     if (!this.holders.length) this.endRound(ctx, true);
   }
 
