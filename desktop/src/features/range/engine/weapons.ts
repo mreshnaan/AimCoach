@@ -1,6 +1,7 @@
 // The guns on offer: the imported weapon pack (real models, sounds and recoil), else one built-in rifle.
 import { api } from '@/lib/api';
 import { lines, flat } from '@/features/range/engine/curve';
+import type { GameGun } from '@/features/range/engine/recoil/game';
 import type { Stability } from '@/features/range/engine/weapon';
 
 export type GunModel = 'view' | 'world' | null;
@@ -13,6 +14,9 @@ export interface Gun {
   /** The pack's model for it: the game's first-person file, its world model, or none (plain block gun). */
   model: GunModel;
   stability: Stability;
+  /** The game's recoil table for this gun (and its scoped one, snipers); null = the older curve recoil. */
+  recoil: GameGun | null;
+  scoped: GameGun | null;
 }
 
 /** Range art from the pack (file names under range/ and sounds/). */
@@ -47,10 +51,11 @@ export const BUILT_IN: Gun = {
     yawSwitch: { protectedBulletCount: 6, timeToSwitchSeconds: 0.6, baseSwitchChance: 0.1 },
     ads: null, pelletsPerShot: 1,
   },
+  recoil: null, scoped: null,
 };
 
 interface PackFile {
-  guns: Record<string, { name: string; model: unknown; stability: Stability }>;
+  guns: Record<string, { name: string; model: unknown; stability: Stability; recoil?: GameGun | null; scoped?: GameGun | null }>;
   hitSounds?: string[];
   range?: Partial<RangeArt>;
 }
@@ -63,7 +68,10 @@ export function parsePack(raw: unknown): Pack {
   if (!file?.guns || Object.keys(file.guns).length === 0) return { guns: [BUILT_IN], hitSounds: [], range: NO_ART, imported: false };
   const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
   const guns = Object.entries(file.guns)
-    .map(([id, g]) => ({ id, name: g.name, auto: !SEMI.has(id), model: modelOf(g.model), stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) } }))
+    .map(([id, g]) => ({
+      id, name: g.name, auto: !SEMI.has(id), model: modelOf(g.model), stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) },
+      recoil: g.recoil ?? null, scoped: g.scoped ?? null,
+    }))
     .sort((a, b) => rank(a.id) - rank(b.id));
   return { guns, hitSounds: file.hitSounds ?? [], range: { ...NO_ART, ...file.range }, imported: true };
 }

@@ -16,10 +16,16 @@ export function curveAt(c: Curve, t: number): number {
   const last = c[c.length - 1];
   if (t <= first.t) return first.v;
   if (t >= last.t) return last.v;
-  let i = 0;
-  while (i + 1 < c.length && c[i + 1].t <= t) i++;
-  const a = c[i];
-  const b = c[i + 1];
+  // binary search for the segment
+  let lo = 0;
+  let hi = c.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (c[mid].t <= t) lo = mid;
+    else hi = mid;
+  }
+  const a = c[lo];
+  const b = c[hi];
   if (a.interp === 'constant') return a.v;
   const span = b.t - a.t;
   if (span <= 0) return b.v;

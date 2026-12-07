@@ -3,7 +3,8 @@
 //
 // Usage: node tools/import-weapon-pack.mjs [path\to\openvaim-tauri]
 // Output: %APPDATA%\local.aimcoach.desktop\weapon-pack\
-//   weapons.json              { guns: { id: { name, runSpeed, hasAds, model: 'view'|'world'|null, stability } } }
+//   weapons.json              { guns: { id: { name, runSpeed, hasAds, model: 'view'|'world'|null, stability, recoil, scoped } } }
+//                             stability: fire rate, magazine, reload, ADS; recoil/scoped: the game recoil model's tables
 //   viewmodels\<id>.json/.bin the game's first-person gun files, unchanged (gun mesh, arms rig, animations)
 //   models\<id>.json/.bin     the game's world model files, unchanged (only for guns with no first-person file)
 //   textures\*.png|jpg, sounds\<id>.ogg, sounds\head-N.ogg, sounds\body-N.ogg, sounds\spawn.ogg
@@ -11,6 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { readRecoilTables } from './openvaim-recoil.mjs';
 
 const SOURCE = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '..', '..', 'openvaim-tauri'));
 const WEB = path.join(SOURCE, 'resources', 'web');
@@ -101,14 +104,20 @@ if (!fs.existsSync(WEB)) throw new Error(`no game files at ${WEB}`);
 fs.rmSync(path.join(OUT, 'models'), { recursive: true, force: true });
 for (const d of ['models', 'viewmodels', 'textures', 'sounds', 'range']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 const table = await gunTable();
+const recoil = readRecoilTables(files('js').filter((f) => f.endsWith('.js')));
+if (!recoil) console.warn('No game recoil tables found: guns use the older curve recoil.');
 const guns = {};
 for (const [id, g] of Object.entries(table)) {
   if (!g.canFire || !g.stability) continue;
-  guns[id] = { name: NAMES[id] ?? id, runSpeed: g.baseRunSpeedMetersPerSecond, hasAds: g.hasAdsPose, model: copyGunModel(id), stability: g.stability };
+  guns[id] = {
+    name: NAMES[id] ?? id, runSpeed: g.baseRunSpeedMetersPerSecond, hasAds: g.hasAdsPose, model: copyGunModel(id), stability: g.stability,
+    recoil: recoil?.game[id] ?? null, scoped: recoil?.scoped[id] ?? null,
+  };
 }
 const sounds = copySounds(Object.keys(guns));
 const range = copyRange();
-fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 2, guns, hitSounds: sounds.hits, range }, null, 1));
+fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 3, guns, hitSounds: sounds.hits, range }, null, 1));
 const count = (kind) => Object.values(guns).filter((g) => g.model === kind).length;
 console.log(`Imported ${Object.keys(guns).length} guns (${count('view')} first-person models, ${count('world')} world models, ${sounds.guns.length} with sounds) to ${OUT}`);
+console.log(`Recoil: ${Object.values(guns).filter((g) => g.recoil).length} guns with the game recoil model, ${Object.values(guns).filter((g) => g.scoped).length} with scoped tables`);
 console.log(`Range: sky ${range.sky ?? 'none'}, spawn sound ${range.spawnSound ?? 'none'}, ${range.headshots.length} headshot sprites`);

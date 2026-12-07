@@ -84,7 +84,7 @@ export class Range {
 
   setGun(gun: Gun): void {
     this.gun = gun;
-    this.weapon = new Weapon(gun.stability, this.rand);
+    this.weapon = new Weapon(gun, this.rand);
     this.sounds.preloadGun(gun.id);
     void this.view.setGun(gun);
   }
@@ -213,19 +213,20 @@ export class Range {
     const step = this.paused ? 0 : dt;
     this.elapsed += step;
     const w = this.weapon;
-    w.update(this.elapsed);
+    w.update(this.elapsed, step);
     const transition = this.gun.stability.ads?.transitionSeconds || 0.15;
-    const wantAds = this.ads && !w.reloading(this.elapsed);
+    const wantAds = this.ads && !w.reloading(this.elapsed) && !w.zoomLocked(this.elapsed);
     this.adsBlend = Math.max(0, Math.min(1, this.adsBlend + (wantAds ? dt : -dt) / transition));
     w.zoom = this.adsBlend > 0.5 ? 1 : 0;
     const zoom = this.zoom();
     this.look.zoomScale = 1 / zoom;
-    if (this.task && this.held && this.gun.auto) while (w.ready(this.elapsed)) this.fire();
+    // held auto fire, and the rest of a burst
+    if (this.task && !this.paused && ((this.held && this.gun.auto) || w.bursting)) while (w.ready(this.elapsed)) this.fire();
 
-    const kick = w.kick(this.elapsed);
-    const follow = w.zoom ? this.gun.stability.ads?.cameraFollowPercent ?? 0.8 : 0.5;
-    this.camera.rotation.set((this.look.pitch + kick.pitch * follow) * D2R, -(this.look.yaw + kick.yaw * follow) * D2R, 0);
-    direction(this.look.yaw + kick.yaw * follow, this.look.pitch + kick.pitch * follow, this.ctx.aim);
+    // the view (and the crosshair with it) follows the recoil; bullets go where the gun points
+    const cam = w.camera();
+    this.camera.rotation.set((this.look.pitch + cam.pitch) * D2R, -(this.look.yaw + cam.yaw) * D2R, 0);
+    direction(this.look.yaw + cam.yaw, this.look.pitch + cam.pitch, this.ctx.aim);
     const hFov = 2 * Math.atan(Math.tan((H_FOV * D2R) / 2) / zoom) / D2R;
     this.camera.fov = verticalFov(hFov, this.camera.aspect);
     this.camera.updateProjectionMatrix();
