@@ -8,7 +8,7 @@ pub struct Paths {
     /// One JSON file per analysed clip (the analyser's output).
     pub analysis: PathBuf,
     pub models: PathBuf,
-    /// Imported gun table, models, textures and sounds (tools/import-weapon-pack.mjs).
+    /// The weapon pack: gun table, models, textures and sounds (kept on this computer only).
     pub weapon_pack: PathBuf,
 }
 

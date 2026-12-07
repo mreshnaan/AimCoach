@@ -32,7 +32,7 @@ export function RangeMenu({ pack, def, gun, backdrop, sens, note, onTask, onGun,
         {pack && <ChoiceRow label="Gun" items={pack.guns} selected={gun?.id ?? ''} onSelect={onGun} />}
         {pack && !pack.imported && (
           <p className="text-sm text-muted-foreground">
-            No weapon pack imported: using a built-in rifle. Run <code>node tools/import-weapon-pack.mjs</code> to add the guns.
+            No weapon pack on this computer: using a built-in rifle.
           </p>
         )}
       </div>

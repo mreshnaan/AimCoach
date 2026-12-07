@@ -58,12 +58,10 @@ cargo test --workspace              # Rust tests (from the repo root)
 
 Needs: Rust 1.92+, Node 18+, FFmpeg.
 
-Weapon pack for the range (gun models, sounds, recoil data), imported once from a local openvaim-tauri folder into
-`%APPDATA%\local.aimcoach.desktop\weapon-pack\`. Nothing from it is committed or bundled; without it the range uses one built-in rifle.
-
-```
-node tools/import-weapon-pack.mjs [path\to\openvaim-tauri]
-```
+Weapon pack for the range (gun models, sounds, recoil, damage and movement tables) lives only on this computer in
+`%APPDATA%\local.aimcoach.desktop\weapon-pack\`. Nothing from it is committed or bundled. The importer that built it was
+removed (it is still in git history, before the commit that deleted `tools/`). Without the pack the range uses one
+built-in rifle and you stand still.
 
 Analyser CLI, for checking results on a folder of clips:
 
