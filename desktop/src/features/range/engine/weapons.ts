@@ -2,6 +2,8 @@
 import { api } from '@/lib/api';
 import { lines, flat } from '@/features/range/engine/curve';
 import { RIFLE_DAMAGE, type ArmorTable, type DamageTable } from '@/features/range/engine/damage';
+import type { MoveErrorTable } from '@/features/range/engine/move/inaccuracy';
+import type { Movement } from '@/features/range/engine/move/physics';
 import type { GameGun } from '@/features/range/engine/recoil/game';
 import type { Stability } from '@/features/range/engine/weapon';
 
@@ -21,7 +23,7 @@ export interface Gun {
   /** Damage by distance and body part. */
   damage: DamageTable;
   /** Inaccuracy while moving (openvaim's per gun table); null = none. */
-  moveError: unknown;
+  moveError: MoveErrorTable | null;
   /** Run speed, metres per second. */
   runSpeed: number;
 }
@@ -37,7 +39,7 @@ const NO_ART: RangeArt = { sky: null, spawnSound: null, headshots: [] };
 
 /** Game-wide rules from the pack: movement physics, eye heights, armour. Null parts fall back to defaults. */
 export interface Rules {
-  movement: unknown;
+  movement: Movement | null;
   eye: { stand: number; crouch: number } | null;
   armor: ArmorTable | null;
 }
@@ -74,7 +76,7 @@ export const BUILT_IN: Gun = {
 interface PackFile {
   guns: Record<string, {
     name: string; model: unknown; stability: Stability; runSpeed?: number;
-    recoil?: GameGun | null; scoped?: GameGun | null; damage?: DamageTable | null; moveError?: unknown;
+    recoil?: GameGun | null; scoped?: GameGun | null; damage?: DamageTable | null; moveError?: MoveErrorTable | null;
   }>;
   rules?: Partial<Rules>;
   hitSounds?: string[];

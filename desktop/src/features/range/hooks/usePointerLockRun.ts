@@ -1,5 +1,6 @@
 // The run's mouse lock: click (or Tab) locks the mouse and plays; Esc frees it and pauses (browsers always free the
-// mouse on Esc). While paused: Tab resumes, T restarts, Q quits. Before the first lock, Esc leaves the range.
+// mouse on Esc). While playing: WASD moves, Shift walks, Ctrl or C crouches, Space jumps, R reloads. While paused:
+// Tab resumes, T restarts, Q quits. Before the first lock, Esc leaves the range.
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import { lockPointer } from '@/features/range/engine/look';
@@ -52,8 +53,9 @@ export function usePointerLockRun(canvas: RefObject<HTMLCanvasElement | null>, r
     };
     const key = (e: KeyboardEvent) => {
       if (locked()) {
+        // crouch is Ctrl: keep Ctrl+R / Ctrl+W from reloading or closing the page
+        if (range.current?.moveKey(e.code, true) || e.ctrlKey || e.code === 'Tab' || e.code === 'Space') e.preventDefault();
         if (e.code === 'KeyR') range.current?.reload();
-        if (e.code === 'Tab') e.preventDefault();
         return;
       }
       const p = phaseRef.current;
@@ -85,6 +87,8 @@ export function usePointerLockRun(canvas: RefObject<HTMLCanvasElement | null>, r
       [document, 'mousedown', (e) => button(e as MouseEvent, true)],
       [document, 'mouseup', (e) => button(e as MouseEvent, false)],
       [document, 'keydown', (e) => key(e as KeyboardEvent)],
+      [document, 'keyup', (e) => range.current?.moveKey((e as KeyboardEvent).code, false)],
+      [window, 'blur', () => range.current?.releaseKeys()],
       [document, 'pointerlockchange', lockChange],
     ];
     for (const [target, type, fn] of listeners) target.addEventListener(type, fn);

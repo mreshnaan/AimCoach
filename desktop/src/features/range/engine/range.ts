@@ -1,14 +1,17 @@
-// The 3D range: room, mouse look, gun, targets and a task, run every frame.
+// The 3D range: room, mouse look, movement, gun, targets and a task. The player and the gun run on the 128 Hz
+// tick (as openvaim does); the task, effects and drawing run every frame.
 import * as THREE from 'three';
 
 import { Sounds } from '@/features/range/engine/audio';
 import { setOutlineViewport } from '@/features/range/engine/bot';
 import { Effects } from '@/features/range/engine/effects';
 import { Look } from '@/features/range/engine/look';
-import { buildRoom, EYE_HEIGHT, makeRenderer, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
+import { Body } from '@/features/range/engine/move/body';
+import { buildRoom, makeRenderer, WALL_Z, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
 import { Bullets } from '@/features/range/engine/bullets';
 import { HEAVY } from '@/features/range/engine/damage';
 import { Targets } from '@/features/range/engine/targets';
+import { Ticker } from '@/features/range/engine/tick';
 import { Viewmodel } from '@/features/range/engine/viewmodel';
 import { Weapon } from '@/features/range/engine/weapon';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
@@ -50,6 +53,10 @@ export class Range {
   private bullets: Bullets;
   private gun!: Gun;
   private weapon!: Weapon;
+  private body: Body;
+  private ticker = new Ticker();
+  /** A click on a one-shot gun, fired on the next tick. */
+  private click = false;
   private task: Task | null = null;
   private ctx: Ctx;
   private frame = 0;
@@ -68,7 +75,8 @@ export class Range {
     private readonly onDone: (r: Result) => void, private readonly rand: () => number = Math.random) {
     this.renderer = makeRenderer(canvas);
     this.room = buildRoom(backdrop, pack.range.sky);
-    this.camera.position.set(0, EYE_HEIGHT, 0);
+    this.body = new Body(pack.rules.movement, pack.rules.eye, { minX: -30, maxX: 30, minZ: WALL_Z, maxZ: 12 });
+    this.body.eye(this.camera.position);
     this.camera.rotation.order = 'YXZ';
     this.targets = new Targets(this.room.scene, this.room.targetColor);
     this.effects = new Effects(this.room.scene);
@@ -88,6 +96,7 @@ export class Range {
   setGun(gun: Gun): void {
     this.gun = gun;
     this.weapon = new Weapon(gun, this.rand);
+    this.body.setGun(gun);
     this.sounds.preloadGun(gun.id);
     void this.view.setGun(gun);
   }
@@ -101,6 +110,9 @@ export class Range {
     this.effects.clear();
     this.look.reset();
     this.setGun(this.gun);
+    this.body.reset();
+    this.body.eye(this.camera.position);
+    this.ticker.reset();
     this.task = task;
     this.elapsed = 0;
     this.ctx.now = 0;
@@ -115,6 +127,7 @@ export class Range {
     this.task?.dispose?.(this.ctx);
     this.task = null;
     this.held = false;
+    this.body.release();
     this.targets.clear();
   }
 
@@ -123,6 +136,7 @@ export class Range {
     this.paused = on;
     this.held = false;
     this.ads = false;
+    this.body.release();
   }
 
   resize(): void {
@@ -142,7 +156,17 @@ export class Range {
 
   trigger(down: boolean): void {
     this.held = down && !this.paused;
-    if (this.held && !this.gun.auto) this.fire();
+    if (this.held && !this.gun.auto) this.click = true;
+  }
+
+  /** Lets go of every movement key (the window lost focus). */
+  releaseKeys(): void {
+    this.body.release();
+  }
+
+  /** WASD, walk, crouch and jump keys; returns whether the key moves you. */
+  moveKey(code: string, down: boolean): boolean {
+    return (!down || !this.paused) && this.body.key(code, down);
   }
 
   aimDown(down: boolean): void {
@@ -150,7 +174,7 @@ export class Range {
   }
 
   reload(): void {
-    this.weapon.reload(this.elapsed);
+    this.weapon.reload(this.ticker.tick);
   }
 
   private zoom(): number {
@@ -158,11 +182,22 @@ export class Range {
     return level ? 1 + (level.zoomMultiplier - 1) * this.adsBlend : 1;
   }
 
-  private fire(): void {
+  /** One 128 Hz tick: move, then the gun (its recoil settles, held or burst shots fire). */
+  private step = (tick: number): void => {
+    const w = this.weapon;
+    this.body.tick(tick, this.look.yaw, w.zoom > 0, w.zoom > 0, w, this.ctx.cover);
+    this.body.eye(this.camera.position);
+    w.update(tick);
+    const pull = this.click || (this.held && this.gun.auto) || w.bursting;
+    this.click = false;
+    if (this.task && pull) this.fire(tick);
+  };
+
+  private fire(tick: number): void {
     if (!this.task) return;
-    const shot = this.weapon.fire(this.elapsed);
+    const shot = this.weapon.fire(tick, this.body.error);
     if (!shot) {
-      if (this.weapon.ammo === 0) this.weapon.reload(this.elapsed);
+      if (this.weapon.ammo === 0) this.weapon.reload(tick);
       return;
     }
     this.view.shoot();
@@ -186,7 +221,7 @@ export class Range {
     this.shots++;
     if (hits.size) this.hits++;
     this.task.shot(this.ctx, { hits: [...hits.values()], dir: first! });
-    if (this.weapon.ammo === 0) this.weapon.reload(this.elapsed);
+    if (this.weapon.ammo === 0) this.weapon.reload(tick);
   }
 
   /** Roughly where the barrel is, for tracers. */
@@ -205,15 +240,14 @@ export class Range {
     const step = this.paused ? 0 : dt;
     this.elapsed += step;
     const w = this.weapon;
-    w.update(this.elapsed, step);
+    this.ticker.frame(step, this.step);
+    const tick = this.ticker.tick;
     const transition = this.gun.stability.ads?.transitionSeconds || 0.15;
-    const wantAds = this.ads && !w.reloading(this.elapsed) && !w.zoomLocked(this.elapsed);
+    const wantAds = this.ads && !w.reloading(tick) && !w.zoomLocked(tick);
     this.adsBlend = Math.max(0, Math.min(1, this.adsBlend + (wantAds ? dt : -dt) / transition));
     w.zoom = this.adsBlend > 0.5 ? 1 : 0;
     const zoom = this.zoom();
     this.look.zoomScale = 1 / zoom;
-    // held auto fire, and the rest of a burst
-    if (this.task && !this.paused && ((this.held && this.gun.auto) || w.bursting)) while (w.ready(this.elapsed)) this.fire();
 
     // the view (and the crosshair with it) follows the recoil; bullets go where the gun points
     const cam = w.camera();
@@ -236,7 +270,7 @@ export class Range {
     }
     this.effects.update(dt);
     const scoped = zoom >= 2.4;
-    this.view.update(dt, this.adsBlend, scoped, w.reloading(this.elapsed));
+    this.view.update(dt, this.adsBlend, scoped, w.reloading(tick));
     this.renderer.render(this.room.scene, this.camera);
     this.view.render(this.renderer);
 
@@ -244,7 +278,7 @@ export class Range {
       this.hudAt = t;
       this.onHud({
         left: this.task ? Math.max(0, this.task.seconds - this.elapsed) : 0, score: this.task?.score() ?? 0,
-        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(this.elapsed), scoped, label: this.task?.label?.() ?? '', shots: this.shots, hits: this.hits,
+        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(tick), scoped, label: this.task?.label?.() ?? '', shots: this.shots, hits: this.hits,
       });
     }
   };

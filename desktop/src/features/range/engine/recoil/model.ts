@@ -15,19 +15,21 @@ export interface RecoilModel {
   camera(ads: boolean): { pitch: number; yaw: number };
   /** A shot was fired; the next one comes in `interval` seconds at the earliest. */
   shot(ads: boolean, interval: number): void;
+  /** Movement state (walk/still, run, air, crouch): picks the recoil table row. */
+  move: number;
+  /** Spray progress at rest from the hip, and scoped: what steadies the movement error. */
+  stability(): { hip: number; zoomed: number };
 }
 
-/** Standing still (the range has no movement). */
-const STILL = 0;
-
 export class GameRecoil implements RecoilModel {
+  move = 0;
   private hip: SprayState;
   private scope: SprayState | null;
 
   /** `scoped`: the sniper table used while scoped in, when the gun has one. */
   constructor(private readonly gun: GameGun, private readonly scoped: GameGun | null, private readonly rand: () => number) {
-    this.hip = createSpray(gun, STILL, false);
-    this.scope = scoped ? createSpray(scoped, STILL, false) : null;
+    this.hip = createSpray(gun, 0, false);
+    this.scope = scoped ? createSpray(scoped, 0, false) : null;
   }
 
   /** The spray state and table in use. */
@@ -37,23 +39,28 @@ export class GameRecoil implements RecoilModel {
 
   advance(dt: number, ads: boolean): void {
     // both run all the time, like the game
-    advance(this.hip, this.gun, dt, STILL, ads);
-    if (this.scope && this.scoped) advance(this.scope, this.scoped, dt, STILL, ads);
+    advance(this.hip, this.gun, dt, this.move, ads);
+    if (this.scope && this.scoped) advance(this.scope, this.scoped, dt, this.move, ads);
   }
 
   aim(ads: boolean): Aim {
     const [st, g] = this.pick(ads);
-    return aimNow(st, g, STILL, ads);
+    return aimNow(st, g, this.move, ads);
   }
 
   camera(ads: boolean): { pitch: number; yaw: number } {
     const [st, g] = this.pick(ads);
-    return cameraNow(st, g, STILL, ads);
+    return cameraNow(st, g, this.move, ads);
   }
 
   shot(ads: boolean, interval: number): void {
     const [st, g] = this.pick(ads);
-    shoot(st, g, STILL, interval, this.rand);
+    shoot(st, g, this.move, interval, this.rand);
+  }
+
+  stability(): { hip: number; zoomed: number } {
+    const hip = aimNow(this.hip, this.gun, 0, false).progress;
+    return { hip, zoomed: this.scope && this.scoped ? aimNow(this.scope, this.scoped, 0, true).progress : hip };
   }
 }
 
@@ -78,6 +85,7 @@ const SCALE = 0.55;
 const EVEN = 0.5;
 
 export class CurveRecoil implements RecoilModel {
+  move = 0;
   private clock = 0;
   /** Spray progress right after the last shot, and when it was (plus the gap to the next shot). */
   private progress = 0;
@@ -115,6 +123,11 @@ export class CurveRecoil implements RecoilModel {
     const a = this.aim(ads);
     const follow = ads ? this.s.ads?.cameraFollowPercent ?? 0.8 : 0.5;
     return { pitch: a.pitch * follow, yaw: a.yaw * follow };
+  }
+
+  stability(): { hip: number; zoomed: number } {
+    const p = this.current(false);
+    return { hip: p, zoomed: p };
   }
 
   shot(ads: boolean, interval: number): void {

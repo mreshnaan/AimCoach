@@ -1,9 +1,12 @@
-// One gun's shooting: magazine, reload, fire rate (a steady cadence while the trigger is held), aim-down-sights
-// bursts and scope lock, and bullets spread inside the error cone. Recoil comes from a RecoilModel.
+// One gun's shooting on the 128 Hz tick, timed as openvaim does it: the fire rate runs on a shot clock (so the
+// rhythm holds even though shots don't land on ticks), aim-down-sights bursts in whole ticks, magazine, reload,
+// scope lock, and bullets spread inside the error cone (the gun's plus the movement error). Recoil comes from a
+// RecoilModel.
 import type { Curve } from '@/features/range/engine/curve';
 import type { GameGun } from '@/features/range/engine/recoil/game';
 import { CurveRecoil, GameRecoil, type RecoilModel } from '@/features/range/engine/recoil/model';
 import { offset, spacedRolls, type Roll } from '@/features/range/engine/recoil/spread';
+import { RATE, TICK } from '@/features/range/engine/tick';
 
 /** Aiming down sights fires bursts: this many shots at the inner rate, then a pause. */
 export interface Burst { shotsPerEntry: number; internalRatePerSecond: number; recoverySeconds: number }
@@ -26,6 +29,8 @@ export interface Ads {
   burst?: Burst | null;
   /** Seconds after a scoped shot before you can scope in again. */
   zoomLockAfterShotSeconds?: number;
+  /** Share of the run speed while aiming down sights. */
+  movementRatio?: number;
 }
 
 export interface Stability {
@@ -60,10 +65,13 @@ export class Weapon {
   /** Scope level (0 = hip). */
   zoom = 0;
   private readonly recoil: RecoilModel;
-  private nextAt = 0;
+  /** The shot clock: seconds when the next shot is due. */
+  private due = -Infinity;
+  /** Tick of the last shot (or, after a burst, when the next burst may start less one burst gap). */
+  private lastTick = -Infinity;
   private burstLeft = 0;
-  private reloadEnd = 0;
-  private zoomLockUntil = 0;
+  private reloadEnd = -1;
+  private zoomLockUntil = -1;
 
   constructor(gun: GunSpec, private readonly rand: () => number = Math.random) {
     this.s = gun.stability;
@@ -75,33 +83,44 @@ export class Weapon {
     return this.zoom > 0;
   }
 
-  /** Seconds between shots now. */
-  private get interval(): number {
-    return 1 / (this.s.firingRatePerSecond * (this.ads ? this.s.ads?.fireRateMultiplier ?? 1 : 1));
+  private get burst(): Burst | null {
+    return this.ads ? this.s.ads?.burst ?? null : null;
   }
 
-  reloading(now: number): boolean {
-    return now < this.reloadEnd;
+  /** Movement state for the recoil tables (walk/still, run, air, crouch). */
+  set move(state: number) {
+    this.recoil.move = state;
   }
 
-  reload(now: number): void {
-    if (this.reloading(now) || this.ammo === this.s.magazineSize) return;
-    this.reloadEnd = now + this.s.reloadSeconds;
+  /** Spray progress at rest, hip and scoped: steadies the movement error. */
+  stability(): { hip: number; zoomed: number } {
+    return this.recoil.stability();
+  }
+
+  reloading(tick: number): boolean {
+    return tick < this.reloadEnd;
+  }
+
+  reload(tick: number): void {
+    if (this.reloading(tick) || this.ammo === this.s.magazineSize) return;
+    this.reloadEnd = tick + Math.max(1, Math.ceil(this.s.reloadSeconds * RATE));
     this.zoom = 0;
     this.burstLeft = 0;
   }
 
-  /** Called every frame: time passes for the recoil, and a reload finishes. */
-  update(now: number, dt: number): void {
-    if (this.reloadEnd > 0 && now >= this.reloadEnd) {
+  /** One tick passes: the recoil settles, a reload finishes. */
+  update(tick: number): void {
+    if (this.reloadEnd >= 0 && tick >= this.reloadEnd) {
       this.ammo = this.s.magazineSize;
-      this.reloadEnd = 0;
+      this.reloadEnd = -1;
     }
-    this.recoil.advance(dt, this.ads);
+    this.recoil.advance(TICK, this.ads);
   }
 
-  ready(now: number): boolean {
-    return this.ammo > 0 && !this.reloading(now) && now >= this.nextAt - 1e-6;
+  ready(tick: number): boolean {
+    if (this.ammo <= 0 || this.reloading(tick)) return false;
+    const b = this.burst;
+    return b ? tick - this.lastTick >= gapTicks(b) : tick * TICK + 1e-9 >= this.due;
   }
 
   /** A burst is under way: its other shots fire on their own. */
@@ -110,8 +129,8 @@ export class Weapon {
   }
 
   /** Can't scope in yet after a scoped shot. */
-  zoomLocked(now: number): boolean {
-    return now < this.zoomLockUntil;
+  zoomLocked(tick: number): boolean {
+    return tick < this.zoomLockUntil;
   }
 
   /** How far recoil pushes the view (and the crosshair) now, degrees. */
@@ -125,37 +144,48 @@ export class Weapon {
     return { pitch: a.pitch, yaw: a.yaw };
   }
 
-  /** Fires if possible; null when empty, reloading or between shots. */
-  fire(now: number): Shot | null {
-    if (!this.ready(now)) return null;
+  /** Fires on `tick` if possible (null when empty, reloading or between shots). `moveErr`: added spread, degrees. */
+  fire(tick: number, moveErr = 0): Shot | null {
+    if (!this.ready(tick)) return null;
     const ads = this.ads;
-    const burst = ads ? this.s.ads?.burst ?? null : null;
-    let gap = this.interval;
-    let climb = gap;
-    if (burst) {
-      if (this.burstLeft === 0) this.burstLeft = burst.shotsPerEntry;
-      this.burstLeft--;
-      climb = 1 / burst.internalRatePerSecond;
-      gap = climb + (this.burstLeft === 0 ? burst.recoverySeconds : 0);
-    }
-    // keep the rhythm while firing continuously (frames don't line up with shots), else start from now
-    const from = now - this.nextAt < gap ? Math.max(this.nextAt, now - gap) : now;
-    this.nextAt = from + gap;
+    const interval = this.clock(tick);
 
     const aim = this.recoil.aim(ads);
+    const err = aim.err + moveErr;
     const n = Math.max(1, this.s.pelletsPerShot);
-    const rolls: Roll[] = n > 1 && aim.err > 0
+    const rolls: Roll[] = n > 1 && err > 0
       ? spacedRolls(n, this.s.pelletErrorRetries ?? 0, aim.power, this.rand)
       : Array.from({ length: n }, () => ({ angle: this.rand(), radius: this.rand() }));
     const pellets = rolls.map((r) => {
-      const o = offset(r, aim.err, aim.power);
+      const o = offset(r, err, aim.power);
       return { pitch: aim.pitch + o.pitch, yaw: aim.yaw + o.yaw };
     });
-    this.recoil.shot(ads, climb);
+    this.recoil.shot(ads, interval);
     this.ammo -= 1;
     if (this.ammo === 0) this.burstLeft = 0;
-    if (ads && this.s.ads?.zoomLockAfterShotSeconds) this.zoomLockUntil = now + this.s.ads.zoomLockAfterShotSeconds;
+    if (ads && this.s.ads?.zoomLockAfterShotSeconds) this.zoomLockUntil = tick + Math.round(this.s.ads.zoomLockAfterShotSeconds * RATE);
     if (ads && this.s.ads?.unscopeAfterShot) this.zoom = 0;
     return { pellets, progress: aim.progress };
   }
+
+  /** Moves the shot clock past a shot on `tick`; returns the seconds until the next shot (for the recoil). */
+  private clock(tick: number): number {
+    const b = this.burst;
+    this.lastTick = tick;
+    if (b) {
+      if (this.burstLeft === 0) this.burstLeft = b.shotsPerEntry;
+      this.burstLeft--;
+      // after the last shot of a burst, the next one waits out the recovery too
+      if (this.burstLeft === 0) this.lastTick = tick + Math.round(RATE * (1 / b.internalRatePerSecond + b.recoverySeconds)) - gapTicks(b);
+      return gapTicks(b) * TICK;
+    }
+    const rate = this.s.firingRatePerSecond * (this.ads ? this.s.ads?.fireRateMultiplier ?? 1 : 1);
+    const at = tick * TICK;
+    this.due = (this.due > at - TICK + 1e-9 ? this.due : at) + (rate > 0 ? 1 / rate : 0);
+    const next = Math.max(tick + 1, Math.ceil(this.due * RATE - 1e-6));
+    return (next - tick) * TICK;
+  }
 }
+
+/** Ticks between the shots of a burst. */
+const gapTicks = (b: Burst) => Math.round(RATE / b.internalRatePerSecond);

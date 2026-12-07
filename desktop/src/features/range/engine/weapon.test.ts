@@ -1,4 +1,5 @@
 import { flat, lines } from '@/features/range/engine/curve';
+import { RATE } from '@/features/range/engine/tick';
 import { Weapon, type Ads, type Stability } from '@/features/range/engine/weapon';
 
 const gun = (over: Partial<Stability> = {}): Stability => ({
@@ -15,38 +16,47 @@ const ADS: Ads = {
   transitionSeconds: 0.1, unscopeAfterShot: false, cameraFollowPercent: 0.8,
 };
 
-/** Holds the trigger for `seconds` at 60 fps; returns the shot times. */
+/** Holds the trigger for `seconds` of 128 Hz ticks; returns the shot ticks. */
 function hold(w: Weapon, seconds: number, from = 0, auto = true): number[] {
-  const times: number[] = [];
-  for (let t = from; t < from + seconds; t += 1 / 60) {
-    w.update(t, 1 / 60);
-    if (auto || w.bursting) while (w.ready(t) && w.fire(t)) times.push(t);
+  const ticks: number[] = [];
+  for (let t = from; t < from + seconds * RATE; t++) {
+    w.update(t);
+    if ((auto || w.bursting) && w.fire(t)) ticks.push(t);
   }
-  return times;
+  return ticks;
 }
 
 describe('weapon', () => {
   it('keeps to the magazine and reloads', () => {
     const w = new Weapon({ stability: gun() }, () => 0.5);
     expect(hold(w, 2)).toHaveLength(5);
-    expect(w.fire(2)).toBeNull();
-    w.reload(2);
-    w.update(4.1, 0);
+    expect(w.fire(2 * RATE)).toBeNull();
+    w.reload(2 * RATE);
+    w.update(4 * RATE);
     expect(w.ammo).toBe(5);
   });
 
-  it('holds the real fire rate even when frames and shots do not line up', () => {
+  it('holds the real fire rate on the shot clock even though shots do not land on ticks', () => {
     const w = new Weapon({ stability: gun({ firingRatePerSecond: 9.75, magazineSize: 100 }) }, () => 0.5);
-    // 60 fps would round 102.6 ms gaps up to 116.7 ms without the steady cadence
-    expect(hold(w, 2).length).toBeGreaterThanOrEqual(19);
+    const shots = hold(w, 4);
+    // 102.6 ms gaps: 13 or 14 ticks, averaging out to the rate
+    expect(shots.length).toBe(Math.ceil(4 * 9.75));
+    const gaps = new Set(shots.slice(1).map((t, i) => t - shots[i]));
+    expect([...gaps].sort()).toEqual([13, 14]);
   });
 
   it('curve recoil climbs with the pitch curve and recovers when you stop', () => {
     const w = new Weapon({ stability: gun() }, () => 0.5);
     hold(w, 0.35);
     expect(w.kick().pitch).toBeCloseTo(4 * 0.55, 1);
-    for (let t = 0.35; t < 2; t += 1 / 60) w.update(t, 1 / 60);
+    for (let t = 0.35 * RATE; t < 2 * RATE; t++) w.update(t);
     expect(w.kick().pitch).toBe(0);
+  });
+
+  it('adds the movement error to the cone', () => {
+    const w = new Weapon({ stability: gun() }, () => 1);
+    const p = w.fire(0, 3)!.pellets[0];
+    expect(Math.hypot(p.pitch, p.yaw)).toBeCloseTo(3);
   });
 
   it('spreads pellets inside the error cone', () => {
@@ -60,13 +70,15 @@ describe('weapon', () => {
     const burst = { shotsPerEntry: 3, internalRatePerSecond: 20, recoverySeconds: 0.3 };
     const w = new Weapon({ stability: gun({ magazineSize: 30, ads: { ...ADS, burst } }) }, () => 0.5);
     w.zoom = 1;
-    // one click: three quick shots, then nothing until the pause is over
-    w.update(0, 0);
+    // one click: three shots 6 ticks apart (128 / 20, rounded), then nothing until the pause is over
+    w.update(0);
     w.fire(0);
-    const rest = hold(w, 0.25, 1 / 60, false);
-    expect(rest).toHaveLength(2);
-    expect(rest[1] - rest[0]).toBeCloseTo(0.05, 1);
+    const rest = hold(w, 0.25, 1, false);
+    expect(rest).toEqual([6, 12]);
     expect(w.bursting).toBe(false);
+    // the next burst may start round(128 * (1/20 + 0.3)) = 45 ticks after the last shot
+    expect(w.ready(12 + 44)).toBe(false);
+    expect(w.ready(12 + 45)).toBe(true);
   });
 
   it('snipers unscope after a shot and stay locked out for a moment', () => {
@@ -74,7 +86,7 @@ describe('weapon', () => {
     w.zoom = 1;
     w.fire(0);
     expect(w.zoom).toBe(0);
-    expect(w.zoomLocked(0.5)).toBe(true);
-    expect(w.zoomLocked(1.1)).toBe(false);
+    expect(w.zoomLocked(RATE / 2)).toBe(true);
+    expect(w.zoomLocked(RATE)).toBe(false);
   });
 });
