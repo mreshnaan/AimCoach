@@ -7,19 +7,18 @@ interface Props {
   running: boolean;
   progress: AnalysisProgress | null;
   message: string | null;
-  empty: boolean;
   onAnalyse: () => void;
   onImport: () => void;
   onImportVideos: () => void;
 }
 
-export function AnalysePanel({ running, progress, message, empty, onAnalyse, onImport, onImportVideos }: Props) {
+export function AnalysePanel({ running, progress, message, onAnalyse, onImport, onImportVideos }: Props) {
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <Button size="lg" disabled={running} onClick={onAnalyse}>{running ? 'Analysing…' : 'Analyse new clips'}</Button>
         <Button size="lg" variant="outline" disabled={running} onClick={onImportVideos}>Import video…</Button>
-        {empty && !running && <Button size="lg" variant="outline" onClick={onImport}>Import saved results</Button>}
+        <Button size="lg" variant="outline" disabled={running} onClick={onImport}>Import saved results…</Button>
         {message && <span className="text-sm text-muted-foreground" role="status">{message}</span>}
       </div>
       {running && progress && (
@@ -33,7 +32,8 @@ export function AnalysePanel({ running, progress, message, empty, onAnalyse, onI
       )}
       <p className="text-sm text-muted-foreground">
         Reads the kill feed, headshots, deaths, ammo and shooting error from each Valorant clip in your clip folder
-        (set it in Settings), or from videos you pick with Import video. Analysis runs in the background; you can keep
+        (set it in Settings), or from videos you pick with Import video. Import saved results loads earlier results (.json files) from a
+        folder, such as a backup. Analysis runs in the background; you can keep
         using the app. Open a clip for its fights, mistakes and drills. Moving and spraying are read from the game's shooting
         error readout, so keep it on screen when you record.
       </p>

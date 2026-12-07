@@ -35,7 +35,7 @@ export function ClipsPage() {
         <StatTile label="Shots fired" value={thousands(t.shots)} />
       </div>
       <Panel className="mt-5">
-        <AnalysePanel running={running} progress={progress} message={message} empty={totals !== null && t.clips === 0}
+        <AnalysePanel running={running} progress={progress} message={message}
           onAnalyse={analyse} onImport={importExisting} onImportVideos={importVideos} />
       </Panel>
       <Panel className="mt-5">

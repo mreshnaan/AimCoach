@@ -16,6 +16,7 @@ interface ClipsState {
   message: string | null;
   load: () => Promise<void>;
   analyse: () => Promise<void>;
+  /** Pick a folder of saved analyser results (e.g. a backup) and load them. */
   importExisting: () => Promise<void>;
   /** Pick video files and analyse them. */
   importVideos: () => Promise<void>;
@@ -57,8 +58,10 @@ export const useClips = create<ClipsState>()((set, get) => ({
   },
   importExisting: async () => {
     try {
-      const n = await api.importAnalysisDir();
-      set({ message: n ? `Imported ${n} analysed clips.` : 'No saved results found.' });
+      const dir = await open({ directory: true, title: 'Pick a folder of saved results (.json)' });
+      if (typeof dir !== 'string') return;
+      const n = await api.importAnalysisDir(dir);
+      set({ message: n ? `Imported ${n} analysed clips.` : 'No saved results found in that folder.' });
       await get().load();
     } catch (e) {
       set({ message: errorText(e) });
