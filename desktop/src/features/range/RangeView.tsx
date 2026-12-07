@@ -23,6 +23,7 @@ export function RangeView({ pack, gun, def, sens, backdrop, onDone }: Props) {
   const range = useRef<Range | null>(null);
   const [hud, setHud] = useState<HudState | null>(null);
   const [started, setStarted] = useState(false);
+  const [lockError, setLockError] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -47,25 +48,33 @@ export function RangeView({ pack, gun, def, sens, backdrop, onDone }: Props) {
       if (e.button === 0) r.trigger(false);
       if (e.button === 2) r.aimDown(false);
     };
+    let runStarted = false;
+    const quit = () => {
+      if (finished) return;
+      finished = true;
+      r.stop();
+      done.current(null);
+    };
     const key = (e: KeyboardEvent) => {
       if (e.code === 'KeyR' && locked()) r.reload();
+      // before the run starts the mouse is free, so Esc reaches the page: leave the range
+      if (e.code === 'Escape' && !runStarted) quit();
     };
+    // the run starts when the lock is actually held, and stops when it is lost (Esc)
     const lockChange = () => {
-      if (!locked() && !finished && runStarted) {
-        finished = true;
-        r.stop();
-        done.current(null);
-      }
-    };
-    let runStarted = false;
-    el.addEventListener('click', () => {
-      if (runStarted) return;
-      void lockPointer(el).then(() => {
+      if (locked() && !runStarted && !finished) {
         runStarted = true;
         setStarted(true);
+        setLockError(false);
         r.run(def.make({ magazine: gun.stability.magazineSize }));
-      });
-    });
+      } else if (!locked() && runStarted) quit();
+    };
+    const lockFailed = () => setLockError(true);
+    const click = () => {
+      if (!runStarted && !locked()) lockPointer(el)?.catch(lockFailed);
+    };
+    el.addEventListener('click', click);
+    document.addEventListener('pointerlockerror', lockFailed);
     const resize = new ResizeObserver(() => r.resize());
     resize.observe(el);
     document.addEventListener('mousemove', move);
@@ -75,6 +84,8 @@ export function RangeView({ pack, gun, def, sens, backdrop, onDone }: Props) {
     document.addEventListener('pointerlockchange', lockChange);
     return () => {
       resize.disconnect();
+      el.removeEventListener('click', click);
+      document.removeEventListener('pointerlockerror', lockFailed);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mousedown', down);
       document.removeEventListener('mouseup', up);
@@ -93,11 +104,12 @@ export function RangeView({ pack, gun, def, sens, backdrop, onDone }: Props) {
       <Hud hud={hud} />
       {!started && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/55 text-center">
-          <div className="grid max-w-[520px] gap-3 p-6">
+          <div className="grid max-w-130 gap-3 p-6">
             <h3 className="text-3xl">{def.name}</h3>
             <p className="text-muted-foreground">{def.blurb}</p>
-            <p className="text-lg">Click to start</p>
+            <p className="text-lg">{lockError ? "Couldn't lock the mouse. Click again to start" : 'Click to start'}</p>
             <p className="text-sm text-muted-foreground">{gun.name} · left click fire · right click aim · R reload · Esc stop</p>
+            <p className="text-sm text-muted-foreground">Esc goes back to the task list</p>
           </div>
         </div>
       )}

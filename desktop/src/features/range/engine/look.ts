@@ -22,11 +22,21 @@ export class Look {
   }
 }
 
-/** Locks the pointer to the canvas, raw input when the browser allows it. */
+/** Raw input failed once: later clicks ask for a plain lock. */
+let rawUnsupported = false;
+
+/**
+ * Asks to lock the pointer to the element (raw mouse input when the browser allows it). Must run inside a click:
+ * a failed raw request uses up the click, so the plain lock is tried on the next click. Listen for
+ * `pointerlockchange` to know when the lock is held.
+ */
 export async function lockPointer(el: HTMLElement): Promise<void> {
+  const request = el.requestPointerLock as (o?: { unadjustedMovement: boolean }) => Promise<void> | undefined;
+  if (rawUnsupported) return request.call(el) ?? undefined;
   try {
-    await (el.requestPointerLock as (o?: { unadjustedMovement: boolean }) => Promise<void>)({ unadjustedMovement: true });
-  } catch {
-    await el.requestPointerLock();
+    await request.call(el, { unadjustedMovement: true });
+  } catch (e) {
+    rawUnsupported = true;
+    throw e;
   }
 }
