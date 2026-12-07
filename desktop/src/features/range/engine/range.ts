@@ -9,13 +9,14 @@ import { Look } from '@/features/range/engine/look';
 import { Body } from '@/features/range/engine/move/body';
 import { buildRoom, makeRenderer, WALL_Z, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
 import { Bullets } from '@/features/range/engine/bullets';
+import { direction, traceShot } from '@/features/range/engine/shots';
 import { HEAVY } from '@/features/range/engine/damage';
 import { Targets } from '@/features/range/engine/targets';
 import { Ticker } from '@/features/range/engine/tick';
 import { Viewmodel } from '@/features/range/engine/viewmodel';
 import { Weapon } from '@/features/range/engine/weapon';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
-import type { Ctx, Result, ShotHit, Task } from '@/features/range/tasks/task';
+import type { Ctx, Result, Task } from '@/features/range/tasks/task';
 import { api } from '@/lib/api';
 
 export const H_FOV = 103;
@@ -35,11 +36,8 @@ export interface Hud {
 
 const D2R = Math.PI / 180;
 
-/** Unit vector for yaw/pitch in degrees (yaw right, pitch up; 0,0 = -Z). */
-export function direction(yaw: number, pitch: number, out = new THREE.Vector3()): THREE.Vector3 {
-  const cp = Math.cos(pitch * D2R);
-  return out.set(Math.sin(yaw * D2R) * cp, Math.sin(pitch * D2R), -Math.cos(yaw * D2R) * cp);
-}
+/** Only the Bucky has an alt-fire (right click). */
+const ALT_FIRE = new Set(['bucky']);
 
 export class Range {
   readonly look: Look;
@@ -55,8 +53,8 @@ export class Range {
   private weapon!: Weapon;
   private body: Body;
   private ticker = new Ticker();
-  /** A click on a one-shot gun, fired on the next tick. */
-  private click = false;
+  /** A click on a one-shot gun (or the Bucky's right click), fired on the next tick. */
+  private click: 'fire' | 'alt' | null = null;
   private task: Task | null = null;
   private ctx: Ctx;
   private frame = 0;
@@ -156,7 +154,7 @@ export class Range {
 
   trigger(down: boolean): void {
     this.held = down && !this.paused;
-    if (this.held && !this.gun.auto) this.click = true;
+    if (this.held && !this.gun.auto) this.click = 'fire';
   }
 
   /** Lets go of every movement key (the window lost focus). */
@@ -170,6 +168,7 @@ export class Range {
   }
 
   aimDown(down: boolean): void {
+    if (down && !this.paused && ALT_FIRE.has(this.gun.id)) this.click = 'alt';
     this.ads = down && Boolean(this.gun.stability.ads?.levels.length);
   }
 
@@ -188,39 +187,35 @@ export class Range {
     this.body.tick(tick, this.look.yaw, w.zoom > 0, w.zoom > 0, w, this.ctx.cover);
     this.body.eye(this.camera.position);
     w.update(tick);
-    const pull = this.click || (this.held && this.gun.auto) || w.bursting;
-    this.click = false;
-    if (this.task && pull) this.fire(tick);
+    const pull = this.click !== null || (this.held && this.gun.auto) || w.bursting;
+    const alt = this.click === 'alt';
+    this.click = null;
+    if (this.task && pull) this.fire(tick, alt);
   };
 
-  private fire(tick: number): void {
+  private fire(tick: number, alt = false): void {
     if (!this.task) return;
-    const shot = this.weapon.fire(tick, this.body.error);
+    const shot = this.weapon.fire(tick, this.body.error, alt);
     if (!shot) {
       if (this.weapon.ammo === 0) this.weapon.reload(tick);
       return;
     }
     this.view.shoot();
     this.sounds.shot(this.gun.id);
-    const hits = new Map<number, ShotHit>();
-    let first: THREE.Vector3 | null = null;
-    const solid = [...this.room.walls, ...this.ctx.cover];
-    for (const p of shot.pellets) {
-      const dir = direction(this.look.yaw + p.yaw, this.look.pitch + p.pitch);
-      first ??= dir.clone();
-      const path = this.bullets.trace(this.camera.position, dir, solid, this.gun.damage, hits);
-      if (path.wall) this.effects.mark(path.wall.point, path.wall.normal);
-      if (path.end) this.effects.tracer(this.muzzle(), path.end);
+    const { hits, dir, paths } = traceShot(this.bullets, shot, this.camera.position, this.look.yaw, this.look.pitch, [...this.room.walls, ...this.ctx.cover], this.gun.damage);
+    for (const p of paths) {
+      if (p.wall) this.effects.mark(p.wall.point, p.wall.normal);
+      if (p.end) this.effects.tracer(p.from ?? this.muzzle(), p.end);
     }
-    for (const h of hits.values()) {
+    for (const h of hits) {
       const head = h.target.tag === 1;
       if (head) this.effects.headshot(h.point, 0.6);
       else this.effects.burst(h.point, 0.08, 0xffffff);
       this.sounds.hit(head);
     }
     this.shots++;
-    if (hits.size) this.hits++;
-    this.task.shot(this.ctx, { hits: [...hits.values()], dir: first! });
+    if (hits.length) this.hits++;
+    this.task.shot(this.ctx, { hits, dir });
     if (this.weapon.ammo === 0) this.weapon.reload(tick);
   }
 

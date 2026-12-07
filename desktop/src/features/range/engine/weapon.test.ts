@@ -59,6 +59,15 @@ describe('weapon', () => {
     expect(Math.hypot(p.pitch, p.yaw)).toBeCloseTo(3);
   });
 
+  it('alt-fire: a slug on the crosshair, then five pellets in a 2 degree cone (plus movement error)', () => {
+    const w = new Weapon({ stability: gun() }, () => 1);
+    const shot = w.fire(0, 1, true)!;
+    expect(shot.alt).toBe(true);
+    expect(shot.pellets).toHaveLength(6);
+    expect(Math.hypot(shot.pellets[0].pitch, shot.pellets[0].yaw)).toBeCloseTo(1);
+    for (const p of shot.pellets.slice(1)) expect(Math.hypot(p.pitch, p.yaw)).toBeCloseTo(3);
+  });
+
   it('spreads pellets inside the error cone', () => {
     const w = new Weapon({ stability: gun({ errorCurve: flat(2), pelletsPerShot: 12, pelletErrorRetries: 3 }) });
     const shot = w.fire(0)!;

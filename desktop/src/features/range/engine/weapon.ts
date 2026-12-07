@@ -4,7 +4,7 @@
 // RecoilModel.
 import type { Curve } from '@/features/range/engine/curve';
 import type { GameGun } from '@/features/range/engine/recoil/game';
-import { CurveRecoil, GameRecoil, type RecoilModel } from '@/features/range/engine/recoil/model';
+import { CurveRecoil, GameRecoil, type Aim, type RecoilModel } from '@/features/range/engine/recoil/model';
 import { offset, spacedRolls, type Roll } from '@/features/range/engine/recoil/spread';
 import { RATE, TICK } from '@/features/range/engine/tick';
 
@@ -50,7 +50,18 @@ export interface Stability {
 
 /** Direction of one bullet, in degrees away from where the crosshair rests (up and right are positive). */
 export interface Pellet { pitch: number; yaw: number }
-export interface Shot { pellets: Pellet[]; progress: number }
+export interface Shot {
+  pellets: Pellet[];
+  progress: number;
+  /** Bucky alt-fire: pellet 0 is a slug; the rest burst from where it stops, offset from its direction. */
+  alt?: boolean;
+}
+
+/** Bucky alt-fire: pellets after the slug, and their cone before movement error. */
+const ALT_PELLETS = 5;
+const ALT_CONE = 2;
+/** Spread evenly over the disc. */
+const EVEN = 0.5;
 
 /** What a gun needs to shoot: its stats and, when the pack has them, its game recoil tables. */
 export interface GunSpec { stability: Stability; recoil?: GameGun | null; scoped?: GameGun | null }
@@ -144,28 +155,47 @@ export class Weapon {
     return { pitch: a.pitch, yaw: a.yaw };
   }
 
-  /** Fires on `tick` if possible (null when empty, reloading or between shots). `moveErr`: added spread, degrees. */
-  fire(tick: number, moveErr = 0): Shot | null {
+  /**
+   * Fires on `tick` if possible (null when empty, reloading or between shots). `moveErr`: added spread, degrees;
+   * `alt`: the Bucky's right click.
+   */
+  fire(tick: number, moveErr = 0, alt = false): Shot | null {
     if (!this.ready(tick)) return null;
     const ads = this.ads;
     const interval = this.clock(tick);
 
     const aim = this.recoil.aim(ads);
-    const err = aim.err + moveErr;
-    const n = Math.max(1, this.s.pelletsPerShot);
-    const rolls: Roll[] = n > 1 && err > 0
-      ? spacedRolls(n, this.s.pelletErrorRetries ?? 0, aim.power, this.rand)
-      : Array.from({ length: n }, () => ({ angle: this.rand(), radius: this.rand() }));
-    const pellets = rolls.map((r) => {
-      const o = offset(r, err, aim.power);
-      return { pitch: aim.pitch + o.pitch, yaw: aim.yaw + o.yaw };
-    });
+    const pellets = alt ? this.altPellets(aim, moveErr) : this.pellets(aim, moveErr);
     this.recoil.shot(ads, interval);
     this.ammo -= 1;
     if (this.ammo === 0) this.burstLeft = 0;
     if (ads && this.s.ads?.zoomLockAfterShotSeconds) this.zoomLockUntil = tick + Math.round(this.s.ads.zoomLockAfterShotSeconds * RATE);
     if (ads && this.s.ads?.unscopeAfterShot) this.zoom = 0;
-    return { pellets, progress: aim.progress };
+    return { pellets, progress: aim.progress, alt };
+  }
+
+  private pellets(aim: Aim, moveErr: number): Pellet[] {
+    const err = aim.err + moveErr;
+    const n = Math.max(1, this.s.pelletsPerShot);
+    const rolls: Roll[] = n > 1 && err > 0
+      ? spacedRolls(n, this.s.pelletErrorRetries ?? 0, aim.power, this.rand)
+      : Array.from({ length: n }, () => ({ angle: this.rand(), radius: this.rand() }));
+    return rolls.map((r) => {
+      const o = offset(r, err, aim.power);
+      return { pitch: aim.pitch + o.pitch, yaw: aim.yaw + o.yaw };
+    });
+  }
+
+  /** The slug goes where the gun points (only movement error); the pellets spread around the slug's line. */
+  private altPellets(aim: Aim, moveErr: number): Pellet[] {
+    const roll = (): Roll => {
+      const radius = this.rand();
+      return { radius, angle: this.rand() };
+    };
+    const slug = offset(roll(), moveErr, EVEN);
+    const out = [{ pitch: aim.pitch + slug.pitch, yaw: aim.yaw + slug.yaw }];
+    for (let i = 0; i < ALT_PELLETS; i++) out.push(offset(roll(), ALT_CONE + moveErr, EVEN));
+    return out;
   }
 
   /** Moves the shot clock past a shot on `tick`; returns the seconds until the next shot (for the recoil). */

@@ -12,6 +12,17 @@ export interface PelletPath {
   end: THREE.Vector3 | null;
   /** The wall or cover face it hit, for a bullet mark. */
   wall: { point: THREE.Vector3; normal: THREE.Vector3 } | null;
+  /** The first bot it hit (its owner id), or 0. */
+  bot: number;
+}
+
+export interface TraceOptions {
+  /** How far it flies, metres. */
+  max?: number;
+  /** A bot (owner id) it passes without hitting. */
+  skip?: number;
+  /** Stops at the first bot (the Bucky's slug). */
+  stopAtBot?: boolean;
 }
 
 export class Bullets {
@@ -23,14 +34,17 @@ export class Bullets {
    * Traces one pellet from `eye` along `dir` (unit), adding what it hits to `hits` (by target id, pellets summed).
    * `solid`: walls and cover.
    */
-  trace(eye: THREE.Vector3, dir: THREE.Vector3, solid: THREE.Object3D[], damage: DamageTable, hits: Map<number, ShotHit>): PelletPath {
+  trace(eye: THREE.Vector3, dir: THREE.Vector3, solid: THREE.Object3D[], damage: DamageTable, hits: Map<number, ShotHit>, opts: TraceOptions = {}): PelletPath {
+    const max = opts.max ?? Infinity;
     this.ray.set(eye, dir);
+    this.ray.far = max;
     const block = this.ray.intersectObjects(solid, false)[0];
-    const limit = block?.distance ?? Infinity;
+    const limit = block?.distance ?? max;
     const bots = new Set<number>();
     let end: THREE.Vector3 | null = null;
+    let bot = 0;
     for (const { target, distance } of this.targets.along(eye, dir, limit)) {
-      if (target.owner && bots.has(target.owner)) continue;
+      if (target.owner && (bots.has(target.owner) || target.owner === opts.skip)) continue;
       const point = eye.clone().addScaledVector(dir, distance);
       const amount = target.owner ? damageAt(damage, zoneOf(target.tag), distance) : 0;
       const h = hits.get(target.id);
@@ -39,11 +53,12 @@ export class Bullets {
         h.pellets++;
       } else hits.set(target.id, { target, point, distance, damage: amount, pellets: 1 });
       end = point;
-      if (!target.owner) return { end, wall: null };
+      bot ||= target.owner;
+      if (!target.owner || opts.stopAtBot) return { end, wall: null, bot };
       bots.add(target.owner);
     }
-    if (!block?.face) return { end, wall: null };
+    if (!block?.face) return { end, wall: null, bot };
     const normal = block.face.normal.clone().transformDirection(block.object.matrixWorld);
-    return { end: block.point, wall: { point: block.point, normal } };
+    return { end: block.point, wall: { point: block.point, normal }, bot };
   }
 }

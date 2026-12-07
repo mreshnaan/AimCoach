@@ -1,7 +1,7 @@
 // Shared task helpers: placing targets by angle, and click measurements in the coach's units.
 import * as THREE from 'three';
 
-import { direction } from '@/features/range/engine/range';
+import { direction } from '@/features/range/engine/shots';
 import type { ClickStats } from '@/lib/types';
 
 /** The coach's offsets are in pixels of a 600 px tall view; at 103 degrees wide (16:9) that view is 70.5 degrees tall. */
