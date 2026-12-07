@@ -41,12 +41,19 @@ export class BotActor {
     return this.hits.includes(t);
   }
 
-  /** Moves the bot (and its hit spheres) to x, then animates it. */
-  moveTo(ctx: Ctx, x: number, dt: number): void {
-    const p = this.bot.group.position;
-    p.x = x;
-    this.hits.forEach((h, i) => h.mesh.position.set(p.x + HITS[i][0], p.y + HITS[i][1], p.z));
+  /** Moves the bot (and its hit spheres) to x; `y` lifts it (jumps, ledges), `crouch` < 1 squats it. Then animates it. */
+  moveTo(ctx: Ctx, x: number, dt: number, y = this.bot.group.position.y, crouch = 1): void {
+    const g = this.bot.group;
+    g.position.x = x;
+    g.position.y = y;
+    g.scale.y = crouch;
+    this.hits.forEach((h, i) => h.mesh.position.set(x + HITS[i][0], y + HITS[i][1] * crouch, g.position.z));
     this.bot.update(dt, ctx.eye);
+  }
+
+  /** Where its rifle muzzle is (for its shots). */
+  muzzle(): THREE.Vector3 {
+    return this.bot.group.localToWorld(new THREE.Vector3(0.02, 1.17, 0.75));
   }
 
   remove(ctx: Ctx): void {

@@ -1,19 +1,13 @@
 import * as THREE from 'three';
 
-import { Effects } from '@/features/range/engine/effects';
-import { Targets } from '@/features/range/engine/targets';
 import { Assessment } from '@/features/range/tasks/assessment';
 import { ClickTask } from '@/features/range/tasks/click';
 import { coachTask, TASKS } from '@/features/range/tasks/index';
 import type { Ctx } from '@/features/range/tasks/task';
+import { testContext } from '@/features/range/tasks/testing';
 import { TrackTask } from '@/features/range/tasks/track';
 
-function context(): Ctx {
-  const scene = new THREE.Scene();
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  return { scene, targets: new Targets(scene), effects: new Effects(scene), eye: new THREE.Vector3(0, 1.6, 0), aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand };
-}
+const context = () => testContext();
 
 const at = (ctx: Ctx, p: THREE.Vector3) => p.clone().sub(ctx.eye).normalize();
 

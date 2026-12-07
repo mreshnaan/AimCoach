@@ -1,6 +1,7 @@
 // Peek: a training bot steps out from behind a pillar; measures reaction time, headshots and crosshair height.
 import * as THREE from 'three';
 
+import { Cover } from '@/features/range/tasks/arena';
 import { angles, mean, ms, pct, PX_PER_DEG } from '@/features/range/tasks/measure';
 import { BotActor, HEAD } from '@/features/range/tasks/botActor';
 import type { Ctx, Result, ShotEvent, Task } from '@/features/range/tasks/task';
@@ -16,7 +17,7 @@ const VISIBLE = 1.1;
 
 export class PeekTask implements Task {
   readonly seconds = 120;
-  private pillars: THREE.Mesh[] = [];
+  private cover = new Cover();
   private bot: BotActor | null = null;
   private fromX = 0;
   private showAt = 1.2;
@@ -32,14 +33,7 @@ export class PeekTask implements Task {
   constructor(private readonly count: number) {}
 
   start(ctx: Ctx): void {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3a414b, roughness: 0.85 });
-    const geo = new THREE.BoxGeometry(2, 4, 1.2);
-    for (const x of [-PILLAR_X, PILLAR_X]) {
-      const p = new THREE.Mesh(geo, mat);
-      p.position.set(x + Math.sign(x) * 1, 2, -DIST + 0.8);
-      ctx.scene.add(p);
-      this.pillars.push(p);
-    }
+    for (const x of [-PILLAR_X, PILLAR_X]) this.cover.box(ctx, x + Math.sign(x) * 1, -DIST + 0.8, 2, 4);
   }
 
   private show(ctx: Ctx): void {
@@ -90,8 +84,7 @@ export class PeekTask implements Task {
   }
 
   dispose(ctx: Ctx): void {
-    for (const p of this.pillars) p.removeFromParent();
-    this.pillars = [];
+    this.cover.dispose(ctx);
     if (this.bot) this.hide(ctx);
   }
 

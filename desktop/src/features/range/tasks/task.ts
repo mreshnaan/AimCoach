@@ -18,6 +18,8 @@ export interface Ctx {
   /** Trigger held. */
   firing: boolean;
   rand: () => number;
+  /** Solid scene pieces the task added (boxes, pillars): they stop bullets. */
+  cover: THREE.Object3D[];
 }
 
 /** One trigger pull: what the bullets hit (a target at most once). */
@@ -53,7 +55,7 @@ export interface Task {
   dispose?(ctx: Ctx): void;
 }
 
-export type Category = 'flick' | 'precision' | 'tracking' | 'reaction' | 'recoil';
+export type Category = 'flick' | 'precision' | 'tracking' | 'reaction' | 'scenario' | 'recoil';
 
 export interface TaskDef {
   id: string;

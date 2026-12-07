@@ -22,6 +22,10 @@ export interface ClickConfig {
   gap: number;
   /** Ball speed range, degrees per second (moving balls). */
   speed?: [number, number];
+  /** Seconds a ball lasts before it vanishes (counted as missed); none = until shot. */
+  life?: number;
+  /** Balls shrink to a third of their size over their life. */
+  shrink?: boolean;
   /** The coach skill this task measures. */
   coach?: 'flick' | 'precision';
 }
@@ -35,6 +39,8 @@ export class ClickTask implements Task {
   private info = new Map<number, Spawned>();
   private lastAt = { yaw: 0, pitch: 0 };
   private wasCenter = false;
+  /** Balls that ran out of time. */
+  expired = 0;
 
   constructor(private readonly c: ClickConfig) {
     this.seconds = c.seconds;
@@ -80,6 +86,7 @@ export class ClickTask implements Task {
   }
 
   update(ctx: Ctx, dt: number): boolean {
+    if (this.c.life) this.age(ctx);
     if (!this.c.speed) return true;
     for (const t of ctx.targets.list) {
       const s = this.info.get(t.id)!;
@@ -90,6 +97,23 @@ export class ClickTask implements Task {
       t.mesh.position.copy(spot(ctx.eye, s.at.yaw, s.at.pitch, this.c.dist));
     }
     return true;
+  }
+
+  /** Shrinks balls with their age and replaces the ones that ran out of time. */
+  private age(ctx: Ctx): void {
+    const life = this.c.life!;
+    for (const t of [...ctx.targets.list]) {
+      const k = (ctx.now - t.spawnedAt) / life;
+      if (k >= 1) {
+        this.expired++;
+        this.info.delete(t.id);
+        ctx.targets.remove(t);
+        this.spawn(ctx);
+      } else if (this.c.shrink) {
+        t.radius = this.c.radius * (1 - k * 0.66);
+        t.mesh.scale.setScalar(t.radius);
+      }
+    }
   }
 
   shot(ctx: Ctx, e: ShotEvent): void {
@@ -106,7 +130,7 @@ export class ClickTask implements Task {
     this.points += 60 + Math.round(90 * Math.max(0, 1 - took / 1.5));
     this.info.delete(hit.id);
     ctx.targets.remove(hit);
-    ctx.effects.burst(hit.mesh.position, this.c.radius, (hit.mesh.material as THREE.MeshStandardMaterial).color.getHex());
+    ctx.effects.burst(hit.mesh.position, hit.radius, (hit.mesh.material as THREE.MeshStandardMaterial).color.getHex());
     this.spawn(ctx);
   }
 
@@ -118,7 +142,8 @@ export class ClickTask implements Task {
     const s = this.clicks.stats();
     return {
       score: this.points, accuracy: s.shots ? s.acc : null,
-      lines: [['Hits', String(s.hits)], ['Accuracy', pct(s.acc)], ['Time per target', ms(s.t)], ['Overshoots / undershoots', `${s.over} / ${s.under}`]],
+      lines: [['Hits', String(s.hits)], ['Accuracy', pct(s.acc)], ['Time per target', ms(s.t)], ['Overshoots / undershoots', `${s.over} / ${s.under}`],
+        ...(this.c.life ? [['Missed (ran out of time)', String(this.expired)] as [string, string]] : [])],
       raw: this.c.coach ? { [this.c.coach]: s } : {},
     };
   }

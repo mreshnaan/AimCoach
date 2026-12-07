@@ -2,8 +2,10 @@
 // (counter-strafe) like players do. A headshot kills; body hits take four. Killed bots come back in a moment.
 import * as THREE from 'three';
 
-import { BotActor, damage, HEAD } from '@/features/range/tasks/botActor';
-import { between, mean, ms, pct } from '@/features/range/tasks/measure';
+import { Cover } from '@/features/range/tasks/arena';
+import { BotActor } from '@/features/range/tasks/botActor';
+import { Combat } from '@/features/range/tasks/combat';
+import { between } from '@/features/range/tasks/measure';
 import type { Ctx, Result, ShotEvent, Task } from '@/features/range/tasks/task';
 
 export interface StrafeConfig {
@@ -28,26 +30,16 @@ interface Lane { bot: BotActor | null; x: number; dir: number; turnAt: number; s
 export class BotStrafeTask implements Task {
   readonly seconds: number;
   private lanes: Lane[] = [];
-  private pillars: THREE.Mesh[] = [];
-  private kills = 0;
-  private headKills = 0;
-  private shots = 0;
-  private hits = 0;
-  private ttk: number[] = [];
+  private cover = new Cover();
+  private combat!: Combat;
 
   constructor(private readonly c: StrafeConfig) {
     this.seconds = c.seconds;
   }
 
   start(ctx: Ctx): void {
-    const geo = new THREE.CylinderGeometry(0.7, 0.7, 6, 28);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x343a43, roughness: 0.8 });
-    for (const [x, z] of PILLARS) {
-      const p = new THREE.Mesh(geo, mat);
-      p.position.set(x, 3, z);
-      ctx.scene.add(p);
-      this.pillars.push(p);
-    }
+    this.combat = new Combat(ctx);
+    for (const [x, z] of PILLARS) this.cover.pillar(ctx, x, z);
     for (let i = 0; i < this.c.bots; i++) {
       this.lanes.push({ bot: null, x: 0, dir: 1, turnAt: 0, stopUntil: 0, back: 0, spawnedAt: 0 });
       this.spawn(ctx, this.lanes[i], i);
@@ -63,6 +55,7 @@ export class BotStrafeTask implements Task {
   }
 
   update(ctx: Ctx, dt: number): boolean {
+    this.combat.update(ctx, dt);
     this.lanes.forEach((lane, i) => {
       if (!lane.bot) {
         if (ctx.now >= lane.back) this.spawn(ctx, lane, i);
@@ -84,42 +77,28 @@ export class BotStrafeTask implements Task {
   }
 
   shot(ctx: Ctx, e: ShotEvent): void {
-    this.shots++;
-    if (e.hits.length) this.hits++;
-    for (const lane of this.lanes) {
-      const bot = lane.bot;
-      const hit = bot && (e.hits.find((h) => h.target.tag === HEAD && bot.owns(h.target)) ?? e.hits.find((h) => bot.owns(h.target)));
-      if (!bot || !hit) continue;
-      const head = hit.target.tag === HEAD;
-      bot.hp -= damage(head);
-      if (bot.hp > 0) continue;
-      this.kills++;
-      if (head) this.headKills++;
-      this.ttk.push((ctx.now - lane.spawnedAt) * 1000);
-      bot.remove(ctx);
-      lane.bot = null;
-      lane.back = ctx.now + RESPAWN;
-    }
+    const live = this.lanes.filter((l) => l.bot);
+    const hit = this.combat.shot(ctx, e, live.map((l) => l.bot!), (b) => live.find((l) => l.bot === b)!.spawnedAt);
+    if (!hit?.killed) return;
+    const lane = live.find((l) => l.bot === hit.bot)!;
+    hit.bot.remove(ctx);
+    lane.bot = null;
+    lane.back = ctx.now + RESPAWN;
   }
 
   score(): number {
-    return this.kills * 100 + this.headKills * 50;
+    return this.combat.score();
   }
 
   dispose(ctx: Ctx): void {
     for (const lane of this.lanes) lane.bot?.remove(ctx);
-    for (const p of this.pillars) p.removeFromParent();
     this.lanes = [];
-    this.pillars = [];
+    this.cover.dispose(ctx);
+    this.combat.dispose();
   }
 
   result(): Result {
-    const acc = this.shots ? this.hits / this.shots : 0;
-    return {
-      score: this.score(), accuracy: this.shots ? acc : null,
-      lines: [['Kills', String(this.kills)], ['Headshot kills', `${this.headKills} (${pct(this.kills ? this.headKills / this.kills : 0)})`],
-        ['Accuracy', pct(acc)], ['Time to kill', this.ttk.length ? ms(mean(this.ttk)) : '–']],
-      raw: {},
-    };
+    const c = this.combat;
+    return { score: this.score(), accuracy: c.shots ? c.accuracy : null, lines: c.lines(), raw: {} };
   }
 }

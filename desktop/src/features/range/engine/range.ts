@@ -75,7 +75,7 @@ export class Range {
     const sprite = pack.range.headshots.find((f) => f.includes('classic')) ?? pack.range.headshots[0];
     if (sprite) void api.weaponPackFile(`range/${sprite}`).then((b) => this.effects.setHeadshotSprite(b)).catch(() => undefined);
     this.look = new Look(sens);
-    this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand };
+    this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand, cover: [] };
     this.setGun(pack.guns[0]);
     this.resize();
     this.last = performance.now();
@@ -104,6 +104,7 @@ export class Range {
     this.shots = 0;
     this.hits = 0;
     this.paused = false;
+    this.ctx.cover.length = 0;
     task.start(this.ctx);
   }
 
@@ -165,18 +166,20 @@ export class Range {
     this.sounds.shot(this.gun.id);
     const hits = new Map<number, { target: Target; point: THREE.Vector3 }>();
     let first: THREE.Vector3 | null = null;
+    const solid = [...this.room.walls, ...this.ctx.cover];
     for (const p of shot.pellets) {
       const dir = direction(this.look.yaw + p.yaw, this.look.pitch + p.pitch);
       first ??= dir.clone();
+      this.ray.set(this.camera.position, dir);
+      const wall = this.ray.intersectObjects(solid, false)[0];
       const hit = this.targets.hit(this.camera.position, dir);
-      if (hit) {
+      // a target counts only in front of the nearest wall or cover
+      if (hit && (!wall || hit.distance < wall.distance)) {
         const point = this.camera.position.clone().addScaledVector(dir, hit.distance);
         if (!hits.has(hit.target.id)) hits.set(hit.target.id, { target: hit.target, point });
         this.effects.tracer(this.muzzle(), point);
         continue;
       }
-      this.ray.set(this.camera.position, dir);
-      const wall = this.ray.intersectObjects(this.room.walls, false)[0];
       if (wall?.face) {
         this.effects.mark(wall.point, wall.face.normal.clone().transformDirection(wall.object.matrixWorld));
         this.effects.tracer(this.muzzle(), wall.point);
