@@ -29,10 +29,24 @@ fn lockfile_path() -> PathBuf {
     local.join("Riot Games").join("Riot Client").join("Config").join("lockfile")
 }
 
-/// Region from the game's launch arguments ("-ares-deployment=eu") -> shard.
+/// Server clusters (what some clients report, e.g. "sg2") -> shard, by the cluster's city prefix.
+const CLUSTERS: [(&str, &str); 4] = [
+    ("ap", "sg mum syd tok hk bkk jkt mnl twn"),
+    ("kr", "seo"),
+    ("eu", "fra lon ist mad par sto war bah tlv mrs mos cpt"),
+    ("na", "us dal chi atl ord lax mia nyc ash sao scl mex bog lim"),
+];
+
+/// Region or server cluster from the game's launch arguments ("-ares-deployment=eu", "sg2") -> shard.
 pub fn shard_of(region: &str) -> String {
     let region = region.to_lowercase();
-    SHARDS.iter().find(|(r, _)| *r == region).map_or(region.clone(), |(_, s)| s.to_string())
+    if let Some((_, s)) = SHARDS.iter().find(|(r, _)| *r == region) {
+        return s.to_string();
+    }
+    let city = region.trim_end_matches(|c: char| c.is_ascii_digit() || c == '-');
+    CLUSTERS.iter()
+        .find(|(_, cities)| cities.split(' ').any(|c| city == c || city.starts_with(c)))
+        .map_or(region.clone(), |(s, _)| s.to_string())
 }
 
 /// The Riot Client's own HTTPS API. It uses a self-signed certificate, accepted only for 127.0.0.1.
@@ -154,5 +168,10 @@ mod tests {
         assert_eq!(shard_of("LATAM"), "na");
         assert_eq!(shard_of("eu"), "eu");
         assert_eq!(shard_of("xx"), "xx");
+        assert_eq!(shard_of("sg2"), "ap");
+        assert_eq!(shard_of("SG2"), "ap");
+        assert_eq!(shard_of("fra1"), "eu");
+        assert_eq!(shard_of("usw2"), "na");
+        assert_eq!(shard_of("seo1"), "kr");
     }
 }
