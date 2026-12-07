@@ -20,6 +20,7 @@ export interface Hud {
   magazine: number;
   reloading: boolean;
   scoped: boolean;
+  label: string;
 }
 
 const D2R = Math.PI / 180;
@@ -62,7 +63,7 @@ export class Range {
     this.effects = new Effects(this.room.scene);
     this.sounds = new Sounds(pack.hitSounds);
     this.look = new Look(sens);
-    this.ctx = { targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand };
+    this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand };
     this.setGun(pack.guns[0]);
     this.resize();
     this.last = performance.now();
@@ -92,6 +93,7 @@ export class Range {
   }
 
   stop(): void {
+    this.task?.dispose?.(this.ctx);
     this.task = null;
     this.held = false;
     this.targets.clear();
@@ -216,7 +218,7 @@ export class Range {
       this.hudAt = t;
       this.onHud({
         left: this.task ? Math.max(0, this.task.seconds - this.elapsed) : 0, score: this.task?.score() ?? 0,
-        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(this.elapsed), scoped,
+        ammo: w.ammo, magazine: this.gun.stability.magazineSize, reloading: w.reloading(this.elapsed), scoped, label: this.task?.label?.() ?? '',
       });
     }
   };

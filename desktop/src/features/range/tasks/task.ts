@@ -6,6 +6,7 @@ import type { Target, Targets } from '@/features/range/engine/targets';
 import type { RawDrills } from '@/lib/types';
 
 export interface Ctx {
+  scene: THREE.Scene;
   targets: Targets;
   effects: Effects;
   /** Eye position. */
@@ -46,6 +47,10 @@ export interface Task {
   /** Live score for the HUD. */
   score(): number;
   result(): Result;
+  /** What the HUD shows as the current part (multi-part tasks). */
+  label?(): string;
+  /** Removes anything the task added to the scene. */
+  dispose?(ctx: Ctx): void;
 }
 
 export type Category = 'flick' | 'precision' | 'tracking' | 'reaction' | 'recoil';
@@ -57,5 +62,6 @@ export interface TaskDef {
   blurb: string;
   /** Guns suit the task best; null = player's choice. */
   gun: string | null;
-  make: (rand: () => number) => Task;
+  /** Builds a fresh run for the chosen gun. */
+  make: (gun: { magazine: number }) => Task;
 }
