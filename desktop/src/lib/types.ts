@@ -44,7 +44,8 @@ export interface CoachReport {
 export interface Fix { drill: string; aimlab: string[]; valorant: string; cue: string }
 
 export type BlockSource = 'ac' | 'al' | 'va';
-export interface Block { id: string; src: BlockSource; name: string; mins: number; note: string; target: string }
+/** `task`: the range task the block opens, when it isn't one of the coach drills. */
+export interface Block { id: string; src: BlockSource; name: string; mins: number; note: string; target: string; task?: string }
 export interface DayPlan { title: string; focus: string; blocks: Block[] }
 export interface PlanDay { date: string; plan: DayPlan; done: string[] }
 export interface WeekDay { date: string; focus: string; trained: boolean }

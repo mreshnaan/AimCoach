@@ -67,12 +67,15 @@ pub fn find(r: &VideoReport) -> Vec<Mistake> {
             });
         }
     }
-    if r.kills >= 1 && r.shots > 0 {
-        let per_kill = r.shots as f64 / r.kills as f64;
+    // only fights you got a kill in: lost fights would count bullets that never could have killed
+    let (won_shots, won_kills) = r.fights.iter().filter(|f| f.kills > 0)
+        .fold((0i64, 0u32), |(s, k), f| (s + f.shots, k + f.kills));
+    if won_kills >= 1 && won_shots > 0 {
+        let per_kill = won_shots as f64 / won_kills as f64;
         if per_kill > 8.0 {
             out.push(Mistake {
                 id: "bullets", title: "Many bullets per kill",
-                detail: format!("{} bullets per kill on average.", per_kill.round()),
+                detail: format!("In the fights you got a kill, it took {} bullets per kill. A Vandal needs 1 to the head or 4 to the body.", per_kill.round()),
                 fix: "Make the first shots count: settle on the head, then click, instead of firing while still correcting.",
                 drills: vec!["once", "micro"], weight: (per_kill / 20.0).min(0.8),
             });

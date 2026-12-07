@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, State as Tauri};
 use crate::ai::claude::{self, ChatTurn};
 use crate::ai::{advice, context};
 use crate::error::CmdResult;
+use crate::evidence::Gathered;
 use crate::secrets;
 use crate::state::{today, AppState};
 
@@ -33,20 +34,19 @@ pub struct AskStart {
 #[tauri::command]
 pub fn ask_coach(handle: AppHandle, app: Tauri<AppState>, turns: Vec<ChatTurn>) -> CmdResult<AskStart> {
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-    let (state, clips) = {
+    let (state, clips, gathered) = {
         let store = app.store();
-        (store.load_state()?, store.clips().totals()?)
+        (store.load_state()?, store.clips().totals()?, Gathered::load(&store)?)
     };
-    let videos = super::videos::all_clips(&app.store())?;
     let day = today();
     let Some(key) = secrets::api_key()? else {
-        return Ok(AskStart { id, advice: Some(advice::written_advice(&state, videos.as_ref(), day)) });
+        return Ok(AskStart { id, advice: Some(advice::written_advice(&state, &gathered.evidence(), day)) });
     };
     if app.asking.swap(true, Ordering::SeqCst) {
         return Err(anyhow::anyhow!("the coach is still answering").into());
     }
     app.stop_asking.store(false, Ordering::SeqCst);
-    let body = claude::request_body(context::SYSTEM, &context::student_data(&state, &clips, videos.as_ref(), day), &turns);
+    let body = claude::request_body(context::SYSTEM, &context::student_data(&state, &clips, &gathered, day), &turns);
     std::thread::spawn(move || {
         let app = handle.state::<AppState>();
         let send = |text: String, done: bool, error: Option<String>| {

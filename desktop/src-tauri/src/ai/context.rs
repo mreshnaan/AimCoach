@@ -3,10 +3,14 @@ use chrono::NaiveDate;
 use coach::data::{AIMLAB_TASKS, RANKS};
 use coach::diagnose::{coach, weakest};
 use coach::video::{Outcome, VideoReport};
-use coach::plan::{current_streak, plan_for, training_days};
+use store::RiotMatch;
+use coach::plan::{current_streak, training_days};
+use coach::routine::routine;
 use coach::{score, State};
 use serde_json::{json, Value};
 use store::ClipTotals;
+
+use crate::evidence::Gathered;
 
 /// Earlier test scores sent for the trend.
 const TREND_TESTS: usize = 8;
@@ -23,14 +27,14 @@ Recommend from three sources: Aim Coach drills (Flick, Precision, Tracking, Peek
 The aim rank (Iron to Radiant) measures aim only: never promise a Valorant rank. Clip numbers come from the player's \
 own recorded clips, so treat them as a sample, not their whole match history.
 videoHabits come from the player's analysed videos: how often they shot while moving or deep in a spray, and how \
-many fights they won, traded or lost. If there is no test yet, coach from the mistakes, match stats and videos you \
+many fights they won, traded or lost. recentMatches are their latest Riot matches (newest first). mistakes are what the app found across all of it; todaysPlan targets show how their Aim Lab and range practice is going. If there is no test yet, coach from the mistakes, match stats and videos you \
 have; suggest the full assessment on the Train screen only as a way to add an aim score and plan.
 Keep answers under 200 words unless asked for more. Plain text only: short paragraphs and lines starting with \"- \". \
 No markdown headings, tables or bold.";
 
 /// The player's data as JSON for the coach.
-/// `videos`: all analysed clips as one report, when there are any.
-pub fn student_data(state: &State, clips: &ClipTotals, videos: Option<&VideoReport>, today: NaiveDate) -> Value {
+/// `g`: the analysed videos and recent Riot matches.
+pub fn student_data(state: &State, clips: &ClipTotals, g: &Gathered, today: NaiveDate) -> Value {
     let latest = state.latest_test().map(|t| {
         let overall = score::overall(&t.skills);
         json!({ "date": t.d, "skills": t.skills, "aimScore": overall,
@@ -45,13 +49,15 @@ pub fn student_data(state: &State, clips: &ClipTotals, videos: Option<&VideoRepo
         .filter(|(_, best)| *best > 0)
         .map(|(task, best)| (task.to_string(), json!(best)))
         .collect();
-    let plan = plan_for(state, today);
+    let mistakes = coach(state, &g.evidence());
+    let plan = routine(state, &mistakes, today);
     json!({
         "today": today.to_string(),
         "latestTest": latest,
         "scoreTrend": trend,
-        "videoHabits": videos.map(video_habits),
-        "mistakes": coach(state, videos).iter().map(|m| json!({ "title": m.title, "saw": m.saw })).collect::<Vec<_>>(),
+        "videoHabits": g.videos.as_ref().map(video_habits),
+        "recentMatches": g.recent.iter().map(riot_match).collect::<Vec<_>>(),
+        "mistakes": mistakes.iter().map(|m| json!({ "title": m.title, "saw": m.saw })).collect::<Vec<_>>(),
         "weakestSkills": state.latest_test().map(|_| weakest(state)),
         "valorantStats": state.val,
         "eDPI": state.val.edpi(),
@@ -75,6 +81,14 @@ fn video_habits(r: &VideoReport) -> Value {
         "bulletsPerKill": (r.kills > 0).then(|| (r.shots as f64 / r.kills as f64 * 10.0).round() / 10.0) })
 }
 
+/// One Riot match: mode, map, agent, result and the player's own numbers.
+fn riot_match(m: &RiotMatch) -> Value {
+    let hits = m.headshots + m.bodyshots + m.legshots;
+    json!({ "mode": m.mode, "map": m.map, "agent": m.agent, "won": m.won, "kills": m.kills, "deaths": m.deaths,
+        "assists": m.assists, "adr": (m.rounds > 0).then(|| m.damage / m.rounds),
+        "headshotRate": (hits > 0).then(|| (m.headshots as f64 / hits as f64 * 1000.0).round() / 1000.0) })
+}
+
 fn clip_stats(c: &ClipTotals) -> Value {
     if c.clips == 0 {
         return Value::Null;
@@ -88,13 +102,17 @@ fn clip_stats(c: &ClipTotals) -> Value {
 mod tests {
     use super::*;
 
+    fn none() -> Gathered {
+        Gathered { videos: None, recent: Vec::new() }
+    }
+
     fn day() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()
     }
 
     #[test]
     fn empty_player_has_no_test_and_no_clips() {
-        let v = student_data(&State::default(), &ClipTotals::default(), None, day());
+        let v = student_data(&State::default(), &ClipTotals::default(), &none(), day());
         assert!(v["latestTest"].is_null());
         assert!(v["weakestSkills"].is_null());
         assert!(v["clips"].is_null());
@@ -105,10 +123,12 @@ mod tests {
     fn sample_player_sends_scores_plan_and_clip_rates() {
         let state = coach::sample::sample_state(day());
         let clips = ClipTotals { clips: 10, kills: 20, headshots: 5, deaths: 8, shots: 300 };
-        let v = student_data(&state, &clips, None, day());
+        let recent = vec![RiotMatch { map: "Ascent".into(), kills: 15, rounds: 20, damage: 3000, headshots: 10, bodyshots: 40, ..RiotMatch::default() }];
+        let v = student_data(&state, &clips, &Gathered { videos: None, recent }, day());
         assert_eq!(v["latestTest"]["aimScore"], 541);
         assert_eq!(v["latestTest"]["aimRank"], "Gold");
         assert!(!v["todaysPlan"]["blocks"].as_array().unwrap().is_empty());
         assert_eq!(v["clips"]["headshotKillRate"], 0.25);
+        assert_eq!((v["recentMatches"][0]["adr"].as_u64(), v["recentMatches"][0]["headshotRate"].as_f64()), (Some(150), Some(0.2)));
     }
 }

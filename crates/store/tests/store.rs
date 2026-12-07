@@ -129,6 +129,7 @@ fn a_match_goes_from_recording_to_analysed_and_keeps_its_numbers() {
     let row = m.get(id).unwrap().unwrap();
     assert_eq!((row.status, row.kills, row.video), (MatchStatus::Done, 18, None));
     assert!(m.unfinished().unwrap().is_empty());
+    assert_eq!(m.results(10).unwrap(), vec!["{}".to_string()]);
     let t = m.totals().unwrap();
     assert_eq!((t.matches, t.kills, t.deaths, t.seconds), (1, 18, 12, 2100.0));
     assert_eq!(m.list(10).unwrap()[0].id, other);

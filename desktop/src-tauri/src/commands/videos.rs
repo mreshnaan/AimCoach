@@ -6,13 +6,17 @@ use tauri::State as Tauri;
 use crate::error::CmdResult;
 use crate::state::AppState;
 
-/// The newest clips the coach looks at together.
+/// The newest clips and recorded matches the coach looks at together.
 const EVIDENCE_CLIPS: usize = 300;
+const EVIDENCE_MATCHES: usize = 50;
 
-/// All analysed clips (the newest few hundred) as one report, or None when there are none.
-pub(crate) fn all_clips(store: &store::Store) -> anyhow::Result<Option<VideoReport>> {
-    let timelines: Vec<Timeline> = store.clips().list(EVIDENCE_CLIPS)?.iter()
-        .filter_map(|c| serde_json::from_str::<ClipResult>(&c.json).ok())
+/// Every analysed video as one report: Outplayed clips and the app's own match recordings (the newest few
+/// hundred), or None when there are none.
+pub(crate) fn all_videos(store: &store::Store) -> anyhow::Result<Option<VideoReport>> {
+    let clips = store.clips().list(EVIDENCE_CLIPS)?.into_iter().map(|c| c.json);
+    let matches = store.matches().results(EVIDENCE_MATCHES)?;
+    let timelines: Vec<Timeline> = clips.chain(matches)
+        .filter_map(|json| serde_json::from_str::<ClipResult>(&json).ok())
         .map(|r| timeline(&r))
         .collect();
     Ok((!timelines.is_empty()).then(|| video::combined(&timelines)))

@@ -31,6 +31,9 @@ pub struct Block {
     pub mins: u32,
     pub note: String,
     pub target: String,
+    /// The range task the block opens, when it isn't one of the coach drills.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -61,7 +64,7 @@ pub fn plan_for(state: &State, date: NaiveDate) -> DayPlan {
     let day = weekday(date) as usize;
     let mut blocks = Vec::new();
     let mut add = |id: &str, src, name: &str, mins, note: String, target: String| {
-        blocks.push(Block { id: id.into(), src, name: name.into(), mins, note, target });
+        blocks.push(Block { id: id.into(), src, name: name.into(), mins, note, target, task: None });
     };
 
     if day == 6 {

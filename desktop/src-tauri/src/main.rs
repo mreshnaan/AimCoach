@@ -7,6 +7,7 @@ mod clip_import;
 mod clip_row;
 mod commands;
 mod error;
+mod evidence;
 mod paths;
 mod recorder;
 mod riot;

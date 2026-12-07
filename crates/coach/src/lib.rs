@@ -5,6 +5,8 @@ pub mod dates;
 pub mod diagnose;
 pub mod model;
 pub mod plan;
+pub mod practice;
+pub mod routine;
 pub mod sample;
 pub mod score;
 pub mod text;

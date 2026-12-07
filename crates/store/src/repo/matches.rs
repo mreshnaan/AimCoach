@@ -130,6 +130,15 @@ impl Matches<'_> {
         self.query(&format!("SELECT {COLUMNS} FROM matches ORDER BY started_at DESC, id DESC LIMIT {limit}"))
     }
 
+    /// The analyser's full results of the newest analysed matches.
+    pub fn results(&self, limit: usize) -> Result<Vec<String>> {
+        let mut stmt = self.0.prepare(&format!(
+            "SELECT json FROM matches WHERE status = '{}' AND json IS NOT NULL AND json != '' ORDER BY started_at DESC LIMIT ?1",
+            MatchStatus::Done.as_str()))?;
+        let rows = stmt.query_map([limit as i64], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Matches whose recording or analysis did not finish, oldest first.
     pub fn unfinished(&self) -> Result<Vec<MatchRow>> {
         self.query(&format!("SELECT {COLUMNS} FROM matches WHERE status IN ('recording', 'analysing') ORDER BY id"))
