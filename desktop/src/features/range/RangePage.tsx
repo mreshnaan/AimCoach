@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { loadPack, type Pack } from '@/features/range/engine/weapons';
-import { GunPicker } from '@/features/range/GunPicker';
+import { BACKDROPS, type Backdrop } from '@/features/range/engine/scene';
+import { ChoiceRow } from '@/features/range/ChoiceRow';
 import { RangeView } from '@/features/range/RangeView';
 import { RunResult } from '@/features/range/RunResult';
 import { saveRun, type Saved } from '@/features/range/save';
@@ -15,6 +16,12 @@ import { useNav } from '@/stores/useNav';
 
 /** Used until the player enters their in-game sensitivity on the Coach screen. */
 const DEFAULT_SENS = 0.4;
+/** The backdrop is a small UI preference, kept in localStorage. */
+const BACKDROP_KEY = 'aimcoach.range.backdrop';
+const savedBackdrop = (): Backdrop => {
+  const v = localStorage.getItem(BACKDROP_KEY);
+  return BACKDROPS.some((b) => b.id === v) ? (v as Backdrop) : 'sky';
+};
 
 type Stage =
   | { kind: 'menu'; note?: string }
@@ -26,6 +33,11 @@ export function RangePage() {
   const [sens, setSens] = useState<number | null>(null);
   const [taskId, setTaskId] = useState(ASSESSMENT_ID);
   const [gunId, setGunId] = useState('vandal');
+  const [backdrop, setBackdrop] = useState<Backdrop>(savedBackdrop);
+  const pickBackdrop = (id: string) => {
+    localStorage.setItem(BACKDROP_KEY, id);
+    setBackdrop(id as Backdrop);
+  };
   const [stage, setStage] = useState<Stage>({ kind: 'menu' });
   const takeDrill = useNav((s) => s.takeDrill);
   const go = useNav((s) => s.go);
@@ -77,12 +89,16 @@ export function RangePage() {
           <TaskGrid tasks={TASKS} selected={taskId} onSelect={setTaskId} onPlay={play} />
           <div className="grid gap-2">
             <h3 className="text-lg">Gun {def.gun && <span className="text-sm text-muted-foreground">({gun?.name} for this task)</span>}</h3>
-            {pack && <GunPicker guns={pack.guns} selected={gun?.id ?? ''} onSelect={setGunId} />}
+            {pack && <ChoiceRow label="Gun" items={pack.guns} selected={gun?.id ?? ''} onSelect={setGunId} />}
             {pack && !pack.imported && (
               <p className="text-sm text-muted-foreground">
                 No weapon pack imported: using a built-in rifle. Run <code>node tools/import-weapon-pack.mjs</code> to add the guns.
               </p>
             )}
+          </div>
+          <div className="grid gap-2">
+            <h3 className="text-lg">Background</h3>
+            <ChoiceRow label="Background" items={BACKDROPS} selected={backdrop} onSelect={pickBackdrop} />
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <Button size="lg" disabled={!pack} onClick={() => play()}>Play {def.name}</Button>
@@ -93,7 +109,7 @@ export function RangePage() {
         </>
       )}
       {stage.kind === 'play' && pack && gun && (
-        <RangeView key={stage.run} pack={pack} gun={gun} def={def} sens={sens ?? DEFAULT_SENS} onDone={finish} />
+        <RangeView key={stage.run} pack={pack} gun={gun} def={def} sens={sens ?? DEFAULT_SENS} backdrop={backdrop} onDone={finish} />
       )}
     </section>
   );

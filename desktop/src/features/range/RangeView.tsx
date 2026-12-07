@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { lockPointer } from '@/features/range/engine/look';
 import { Range, type Hud as HudState } from '@/features/range/engine/range';
+import type { Backdrop } from '@/features/range/engine/scene';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
 import { Hud } from '@/features/range/Hud';
 import type { Result, TaskDef } from '@/features/range/tasks/task';
@@ -12,11 +13,12 @@ interface Props {
   gun: Gun;
   def: TaskDef;
   sens: number;
+  backdrop: Backdrop;
   /** null = stopped before the end. */
   onDone: (result: Result | null) => void;
 }
 
-export function RangeView({ pack, gun, def, sens, onDone }: Props) {
+export function RangeView({ pack, gun, def, sens, backdrop, onDone }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const range = useRef<Range | null>(null);
   const [hud, setHud] = useState<HudState | null>(null);
@@ -27,7 +29,7 @@ export function RangeView({ pack, gun, def, sens, onDone }: Props) {
   useEffect(() => {
     const el = canvas.current!;
     let finished = false;
-    const r = new Range(el, pack, sens, setHud, (result) => {
+    const r = new Range(el, pack, sens, backdrop, setHud, (result) => {
       finished = true;
       document.exitPointerLock();
       done.current(result);

@@ -1,11 +1,17 @@
-// Pick the gun for the run.
-import type { Gun } from '@/features/range/engine/weapons';
+// A row of choice buttons (gun, backdrop).
 import { cn } from '@/lib/utils';
 
-export function GunPicker({ guns, selected, onSelect }: { guns: Gun[]; selected: string; onSelect: (id: string) => void }) {
+interface Props {
+  label: string;
+  items: { id: string; name: string }[];
+  selected: string;
+  onSelect: (id: string) => void;
+}
+
+export function ChoiceRow({ label, items, selected, onSelect }: Props) {
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gun">
-      {guns.map((g) => (
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+      {items.map((g) => (
         <button
           key={g.id} type="button" role="radio" aria-checked={selected === g.id} onClick={() => onSelect(g.id)}
           className={cn('rounded-lg border px-3 py-1.5 text-sm transition-colors hover:border-primary/60',

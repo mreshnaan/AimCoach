@@ -13,9 +13,19 @@ export interface Gun {
   stability: Stability;
 }
 
+/** Range art from the pack (file names under range/ and sounds/). */
+export interface RangeArt {
+  sky: string | null;
+  spawnSound: string | null;
+  headshots: string[];
+}
+
+const NO_ART: RangeArt = { sky: null, spawnSound: null, headshots: [] };
+
 export interface Pack {
   guns: Gun[];
   hitSounds: string[];
+  range: RangeArt;
   /** False when no pack is imported (only the built-in rifle). */
   imported: boolean;
 }
@@ -40,16 +50,17 @@ export const BUILT_IN: Gun = {
 interface PackFile {
   guns: Record<string, { name: string; model: boolean; stability: Stability }>;
   hitSounds?: string[];
+  range?: Partial<RangeArt>;
 }
 
 export function parsePack(raw: unknown): Pack {
   const file = raw as PackFile | null;
-  if (!file?.guns || Object.keys(file.guns).length === 0) return { guns: [BUILT_IN], hitSounds: [], imported: false };
+  if (!file?.guns || Object.keys(file.guns).length === 0) return { guns: [BUILT_IN], hitSounds: [], range: NO_ART, imported: false };
   const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
   const guns = Object.entries(file.guns)
     .map(([id, g]) => ({ id, name: g.name, auto: !SEMI.has(id), model: g.model, stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) } }))
     .sort((a, b) => rank(a.id) - rank(b.id));
-  return { guns, hitSounds: file.hitSounds ?? [], imported: true };
+  return { guns, hitSounds: file.hitSounds ?? [], range: { ...NO_ART, ...file.range }, imported: true };
 }
 
 let cached: Promise<Pack> | null = null;

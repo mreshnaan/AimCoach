@@ -8,12 +8,23 @@ export class Sounds {
   private heads: string[] = [];
   private bodies: string[] = [];
 
-  constructor(hitSounds: string[], volume = 0.5) {
+  private spawnAt = 0;
+
+  constructor(hitSounds: string[], private readonly spawnSound: string | null = null, volume = 0.5) {
     this.master.gain.value = volume;
     this.master.connect(this.ctx.destination);
     this.heads = hitSounds.filter((s) => s.startsWith('head'));
     this.bodies = hitSounds.filter((s) => s.startsWith('body'));
     for (const s of hitSounds) this.load(s);
+    if (spawnSound) this.load(spawnSound);
+  }
+
+  /** A target appeared (once per burst of spawns). */
+  spawn(): void {
+    const now = this.ctx.currentTime;
+    if (!this.spawnSound || now - this.spawnAt < 0.06) return;
+    this.spawnAt = now;
+    this.play(this.spawnSound, 0.45);
   }
 
   private load(name: string): Promise<AudioBuffer | null> {

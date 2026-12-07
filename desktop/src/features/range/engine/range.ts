@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { Sounds } from '@/features/range/engine/audio';
 import { Effects } from '@/features/range/engine/effects';
 import { Look } from '@/features/range/engine/look';
-import { buildRoom, EYE_HEIGHT, makeRenderer, verticalFov, type Room } from '@/features/range/engine/scene';
+import { buildRoom, EYE_HEIGHT, makeRenderer, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
 import { Targets, type Target } from '@/features/range/engine/targets';
 import { Viewmodel } from '@/features/range/engine/viewmodel';
 import { Weapon } from '@/features/range/engine/weapon';
 import type { Gun, Pack } from '@/features/range/engine/weapons';
 import type { Ctx, Result, Task } from '@/features/range/tasks/task';
+import { api } from '@/lib/api';
 
 export const H_FOV = 103;
 
@@ -53,15 +54,18 @@ export class Range {
   private elapsed = 0;
   private hudAt = 0;
 
-  constructor(canvas: HTMLCanvasElement, pack: Pack, sens: number, private readonly onHud: (h: Hud) => void,
+  constructor(canvas: HTMLCanvasElement, pack: Pack, sens: number, backdrop: Backdrop, private readonly onHud: (h: Hud) => void,
     private readonly onDone: (r: Result) => void, private readonly rand: () => number = Math.random) {
     this.renderer = makeRenderer(canvas);
-    this.room = buildRoom();
+    this.room = buildRoom(backdrop, pack.range.sky);
     this.camera.position.set(0, EYE_HEIGHT, 0);
     this.camera.rotation.order = 'YXZ';
     this.targets = new Targets(this.room.scene);
     this.effects = new Effects(this.room.scene);
-    this.sounds = new Sounds(pack.hitSounds);
+    this.sounds = new Sounds(pack.hitSounds, pack.range.spawnSound);
+    this.targets.onSpawn = () => this.sounds.spawn();
+    const sprite = pack.range.headshots.find((f) => f.includes('classic')) ?? pack.range.headshots[0];
+    if (sprite) void api.weaponPackFile(`range/${sprite}`).then((b) => this.effects.setHeadshotSprite(b)).catch(() => undefined);
     this.look = new Look(sens);
     this.ctx = { scene: this.room.scene, targets: this.targets, effects: this.effects, eye: this.camera.position, aim: new THREE.Vector3(0, 0, -1), now: 0, firing: false, rand };
     this.setGun(pack.guns[0]);
@@ -159,8 +163,10 @@ export class Range {
       }
     }
     for (const h of hits.values()) {
-      this.effects.burst(h.point, 0.08, 0xffffff);
-      this.sounds.hit(h.target.tag === 1);
+      const head = h.target.tag === 1;
+      if (head) this.effects.headshot(h.point, 0.6);
+      else this.effects.burst(h.point, 0.08, 0xffffff);
+      this.sounds.hit(head);
     }
     this.task.shot(this.ctx, { hits: [...hits.values()], dir: first! });
     if (this.weapon.ammo === 0) this.weapon.reload(this.elapsed);

@@ -12,7 +12,29 @@ export class Effects {
   private markMat = new THREE.MeshBasicMaterial({ color: 0x111317, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   private burstGeo = new THREE.SphereGeometry(1, 12, 8);
 
+  private headshotMat: THREE.SpriteMaterial | null = null;
+
   constructor(private readonly scene: THREE.Scene) {}
+
+  /** Uses a headshot burst sprite from the pack (an image file's bytes). */
+  async setHeadshotSprite(bytes: ArrayBuffer): Promise<void> {
+    const img = await createImageBitmap(new Blob([bytes]));
+    const tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    this.headshotMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
+  }
+
+  /** Headshot burst: the pack's sprite, else a white flash. */
+  headshot(at: THREE.Vector3, size: number): void {
+    if (!this.headshotMat) return this.burst(at, size * 0.4, 0xffffff);
+    const mat = this.headshotMat.clone();
+    const s = new THREE.Sprite(mat);
+    s.position.copy(at);
+    s.scale.setScalar(size);
+    s.userData.grow = size * 1.5;
+    this.add(s, mat, 0.25);
+  }
 
   private add(obj: THREE.Object3D, fade: Fx['fade'], life: number): void {
     this.scene.add(obj);
@@ -48,7 +70,7 @@ export class Effects {
     for (const fx of this.live) {
       fx.age += dt;
       const k = Math.max(0, 1 - fx.age / fx.life);
-      fx.fade.opacity = k * (fx.obj instanceof THREE.Line ? 0.55 : 0.7);
+      fx.fade.opacity = k * (fx.obj instanceof THREE.Line ? 0.55 : fx.obj instanceof THREE.Sprite ? 1 : 0.7);
       if (fx.obj.userData.grow) fx.obj.scale.addScalar(fx.obj.userData.grow * dt);
     }
     for (const fx of this.live.filter((f) => f.age >= f.life)) {

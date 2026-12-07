@@ -30,13 +30,16 @@ export function offAngle(origin: THREE.Vector3, dir: THREE.Vector3, center: THRE
   return THREE.MathUtils.radToDeg(Math.acos(Math.max(-1, Math.min(1, to.dot(dir)))));
 }
 
-const COLORS = { ball: 0x3ec8ff, hot: 0xff5a5f };
+/** The pack's target red, readable on light and dark backdrops. */
+const COLORS = { ball: 0xff4655, hot: 0xff5a5f };
 
 export class Targets {
   readonly list: Target[] = [];
   private next = 1;
   private geo = new THREE.SphereGeometry(1, 32, 20);
   private mats = new Map<number, THREE.Material>();
+  /** Called for every new target (the spawn sound). */
+  onSpawn: (() => void) | null = null;
 
   constructor(private readonly scene: THREE.Scene) {}
 
@@ -56,6 +59,7 @@ export class Targets {
     this.scene.add(mesh);
     const t: Target = { id: this.next++, mesh, radius, velocity: opts.velocity ?? new THREE.Vector3(), spawnedAt: now, tag: opts.tag ?? 0 };
     this.list.push(t);
+    this.onSpawn?.();
     return t;
   }
 

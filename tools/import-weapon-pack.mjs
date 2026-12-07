@@ -5,7 +5,8 @@
 // Output: %APPDATA%\local.aimcoach.desktop\weapon-pack\
 //   weapons.json            { guns: { id: { name, runSpeed, hasAds, stability } } }
 //   models\<id>.json/.bin   parts with planar float32 positions (cm, Z-up, +X forward), normals, uvs, uint32 indices
-//   textures\*.png|jpg, sounds\<id>.ogg, sounds\head-N.ogg, sounds\body-N.ogg
+//   textures\*.png|jpg, sounds\<id>.ogg, sounds\head-N.ogg, sounds\body-N.ogg, sounds\spawn.ogg
+//   range\sky.jpg, range\headshot-*.png   (range art; listed under "range" in weapons.json)
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -99,8 +100,23 @@ function copySounds(ids) {
   return { guns, hits };
 }
 
+/** Range art: the sky photo, the target spawn sound and the headshot burst sprites. */
+function copyRange() {
+  const out = { sky: null, spawnSound: null, headshots: [] };
+  const sky = files(path.join('local', 'skies')).find((f) => /\.(jpe?g|png|webp)$/i.test(f));
+  if (sky) fs.copyFileSync(sky, path.join(OUT, 'range', (out.sky = `sky${path.extname(sky).toLowerCase()}`)));
+  const spawn = files(path.join('aim-audio', 'grid-targets')).find((f) => f.endsWith('.ogg'));
+  if (spawn) fs.copyFileSync(spawn, path.join(OUT, 'sounds', (out.spawnSound = 'spawn.ogg')));
+  for (const f of files(path.join('aim-impact', 'headshots')).filter((f) => f.endsWith('.png'))) {
+    const name = `headshot-${path.basename(f)}`;
+    fs.copyFileSync(f, path.join(OUT, 'range', name));
+    out.headshots.push(name);
+  }
+  return out;
+}
+
 if (!fs.existsSync(WEB)) throw new Error(`no game files at ${WEB}`);
-for (const d of ['models', 'textures', 'sounds']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const d of ['models', 'textures', 'sounds', 'range']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 const table = await gunTable();
 const guns = {};
 for (const [id, g] of Object.entries(table)) {
@@ -111,5 +127,7 @@ for (const [id, g] of Object.entries(table)) {
   guns[id] = { name: NAMES[id] ?? id, runSpeed: g.baseRunSpeedMetersPerSecond, hasAds: g.hasAdsPose, model: Boolean(parts), stability: g.stability };
 }
 const sounds = copySounds(Object.keys(guns));
-fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 1, guns, hitSounds: sounds.hits }, null, 1));
+const range = copyRange();
+fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 1, guns, hitSounds: sounds.hits, range }, null, 1));
 console.log(`Imported ${Object.keys(guns).length} guns (${Object.values(guns).filter((g) => g.model).length} with models, ${sounds.guns.length} with sounds) to ${OUT}`);
+console.log(`Range: sky ${range.sky ?? 'none'}, spawn sound ${range.spawnSound ?? 'none'}, ${range.headshots.length} headshot sprites`);
