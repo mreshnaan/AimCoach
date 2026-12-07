@@ -1,5 +1,6 @@
 // The task list. Names are this app's own; the four coach tasks feed the coach's skills.
 import { Assessment } from '@/features/range/tasks/assessment';
+import { BotStrafeTask } from '@/features/range/tasks/botStrafe';
 import { ClickTask, type ClickConfig } from '@/features/range/tasks/click';
 import { PeekTask } from '@/features/range/tasks/peek';
 import { SprayTask } from '@/features/range/tasks/spray';
@@ -45,6 +46,8 @@ export const TASKS: TaskDef[] = [
     make: () => new TrackTask({ seconds: 45, radius: 0.35, dist: 10, speed: [12, 26], turn: [0.8, 2], yaw: 20, bob: 4, coach: false }) },
   { id: 'peek', name: 'Peek', category: 'reaction', gun: 'sheriff', blurb: 'A dummy steps out from a pillar. Hold your crosshair at head height on an edge and click the head.',
     make: () => coachTask('peek') },
+  { id: 'bots', name: 'Bot Strafe', category: 'reaction', gun: 'vandal', blurb: 'Three robot bots strafe between pillars and stop when they turn. Headshots kill; body shots take four.',
+    make: () => new BotStrafeTask({ seconds: 60, bots: 3, speed: 4.2, turn: [0.35, 1.2], width: 5.5 }) },
   { id: 'spray', name: 'Spray Control', category: 'recoil', gun: 'vandal', blurb: 'Hold fire and keep the whole magazine on the ball by pulling down against the recoil. Try every rifle.',
     make: (g) => new SprayTask(g.magazine) },
 ];

@@ -69,3 +69,26 @@ describe('range tasks', () => {
     }
   });
 });
+
+describe('bot tasks', () => {
+  it('bot strafe: a headshot kills, four body hits kill, bots come back', async () => {
+    const { BotStrafeTask } = await import('@/features/range/tasks/botStrafe');
+    const ctx = context();
+    const task = new BotStrafeTask({ seconds: 60, bots: 1, speed: 4, turn: [0.5, 1], width: 5 });
+    task.start(ctx);
+    const parts = () => ctx.targets.list;
+    const head = () => parts().find((t) => t.tag === 1)!;
+    const shoot = (t: typeof ctx.targets.list[number]) => task.shot(ctx, { hits: [{ target: t, point: t.mesh.position.clone() }], dir: new THREE.Vector3(0, 0, -1) });
+    shoot(head());
+    expect(task.score()).toBe(150);
+    expect(parts()).toHaveLength(0);
+    ctx.now = 1;
+    task.update(ctx, 0.016);
+    const body = parts().find((t) => t.tag === 0)!;
+    for (let i = 0; i < 3; i++) shoot(body);
+    expect(parts().length).toBeGreaterThan(0);
+    shoot(body);
+    expect(task.score()).toBe(250);
+    task.dispose(ctx);
+  });
+});

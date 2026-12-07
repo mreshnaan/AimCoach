@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 import { Sounds } from '@/features/range/engine/audio';
+import { setOutlineViewport } from '@/features/range/engine/bot';
 import { Effects } from '@/features/range/engine/effects';
 import { Look } from '@/features/range/engine/look';
 import { buildRoom, EYE_HEIGHT, makeRenderer, verticalFov, type Backdrop, type Room } from '@/features/range/engine/scene';
@@ -127,6 +128,8 @@ export class Range {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.view.resize(w / h);
+    const buf = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    setOutlineViewport(buf.x, buf.y);
   }
 
   mouseMove(dx: number, dy: number): void {
