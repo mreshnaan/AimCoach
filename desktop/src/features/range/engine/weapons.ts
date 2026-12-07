@@ -1,0 +1,61 @@
+// The guns on offer: the imported weapon pack (real models, sounds and recoil), else one built-in rifle.
+import { api } from '@/lib/api';
+import { lines, flat } from '@/features/range/engine/curve';
+import type { Stability } from '@/features/range/engine/weapon';
+
+export interface Gun {
+  id: string;
+  name: string;
+  /** Fires while the button is held. */
+  auto: boolean;
+  /** Has a 3D model in the pack. */
+  model: boolean;
+  stability: Stability;
+}
+
+export interface Pack {
+  guns: Gun[];
+  hitSounds: string[];
+  /** False when no pack is imported (only the built-in rifle). */
+  imported: boolean;
+}
+
+/** One click per shot in the game. */
+const SEMI = new Set(['classic', 'shorty', 'sheriff', 'ghost', 'bucky', 'guardian', 'marshal', 'outlaw', 'operator']);
+/** Shop order, roughly. */
+const ORDER = ['vandal', 'phantom', 'spectre', 'stinger', 'bulldog', 'guardian', 'odin', 'ares', 'sheriff', 'ghost', 'classic',
+  'frenzy', 'shorty', 'bucky', 'judge', 'marshal', 'outlaw', 'operator'];
+
+export const BUILT_IN: Gun = {
+  id: 'rifle', name: 'Rifle', auto: true, model: false,
+  stability: {
+    firingRatePerSecond: 9.75, magazineSize: 25, reloadSeconds: 2.5,
+    errorCurve: lines([[0, 0.25], [1, 0.25], [5, 1.5], [25, 3]]), recoveryCurve: lines([[0, 0.025], [6, 0.375]]),
+    pitchCurve: lines([[0, 0], [1, 0.6], [4, 3], [10, 8], [25, 11]]), yawCurve: lines([[0, 0], [6, 0], [25, 4]]),
+    yawSwitch: { protectedBulletCount: 6, timeToSwitchSeconds: 0.6, baseSwitchChance: 0.1 },
+    ads: null, pelletsPerShot: 1,
+  },
+};
+
+interface PackFile {
+  guns: Record<string, { name: string; model: boolean; stability: Stability }>;
+  hitSounds?: string[];
+}
+
+export function parsePack(raw: unknown): Pack {
+  const file = raw as PackFile | null;
+  if (!file?.guns || Object.keys(file.guns).length === 0) return { guns: [BUILT_IN], hitSounds: [], imported: false };
+  const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+  const guns = Object.entries(file.guns)
+    .map(([id, g]) => ({ id, name: g.name, auto: !SEMI.has(id), model: g.model, stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) } }))
+    .sort((a, b) => rank(a.id) - rank(b.id));
+  return { guns, hitSounds: file.hitSounds ?? [], imported: true };
+}
+
+let cached: Promise<Pack> | null = null;
+
+/** Loads the pack once. */
+export function loadPack(): Promise<Pack> {
+  cached ??= api.weaponPack().then(parsePack, () => parsePack(null));
+  return cached;
+}

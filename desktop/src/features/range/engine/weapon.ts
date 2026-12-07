@@ -17,6 +17,8 @@ export interface Ads {
   recoveryCurveOverride: Curve | null;
   transitionSeconds: number;
   unscopeAfterShot: boolean;
+  /** Share of the recoil the view follows while aiming down sights. */
+  cameraFollowPercent: number;
 }
 
 export interface Stability {

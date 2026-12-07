@@ -27,6 +27,11 @@ export const api = {
   saveTest: (raw: RawDrills) => invoke<SavedTest>('save_test', { raw }),
   saveDrill: (drill: DrillId, raw: RawDrills) => invoke<SavedDrill>('save_drill', { drill, raw }),
 
+  /** The imported weapon pack's weapons.json, or null when none is imported. */
+  weaponPack: () => invoke<unknown | null>('weapon_pack'),
+  /** A file of the weapon pack (model, texture, sound), as raw bytes. */
+  weaponPackFile: (name: string) => invoke<ArrayBuffer>('weapon_pack_file', { name }),
+
   clips: (limit: number) => invoke<ClipSummary[]>('clips', { limit }),
   clipTotals: () => invoke<ClipTotals>('clip_totals'),
   analyseClips: () => invoke<number>('analyse_clips'),
