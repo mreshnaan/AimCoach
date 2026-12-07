@@ -16,7 +16,7 @@ mod state;
 
 use tauri::Manager;
 
-use commands::{ask, clips, coach, matches, plan, progress, riot as riot_cmd, settings, train};
+use commands::{ask, clips, coach, matches, plan, progress, range, riot as riot_cmd, settings, train};
 
 fn main() {
     tauri::Builder::default()
@@ -56,6 +56,8 @@ fn main() {
             matches::delete_match,
             riot_cmd::riot_matches,
             riot_cmd::riot_sync,
+            range::weapon_pack,
+            range::weapon_pack_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Aim Coach");

@@ -8,12 +8,17 @@ pub struct Paths {
     /// One JSON file per analysed clip (the analyser's output).
     pub analysis: PathBuf,
     pub models: PathBuf,
+    /// Imported gun table, models, textures and sounds (tools/import-weapon-pack.mjs).
+    pub weapon_pack: PathBuf,
 }
 
 impl Paths {
     pub fn resolve(app: &AppHandle) -> anyhow::Result<Paths> {
         let data = app.path().app_data_dir()?;
-        Ok(Paths { db: data.join("aimcoach.db"), analysis: data.join("analysis"), models: models_dir(app) })
+        Ok(Paths {
+            db: data.join("aimcoach.db"), analysis: data.join("analysis"), models: models_dir(app),
+            weapon_pack: data.join("weapon-pack"),
+        })
     }
 }
 

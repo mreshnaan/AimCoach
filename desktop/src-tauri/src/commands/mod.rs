@@ -5,6 +5,7 @@ pub mod coach;
 pub mod matches;
 pub mod plan;
 pub mod progress;
+pub mod range;
 pub mod riot;
 pub mod settings;
 pub mod train;
