@@ -3,13 +3,15 @@ import { api } from '@/lib/api';
 import { lines, flat } from '@/features/range/engine/curve';
 import type { Stability } from '@/features/range/engine/weapon';
 
+export type GunModel = 'view' | 'world' | null;
+
 export interface Gun {
   id: string;
   name: string;
   /** Fires while the button is held. */
   auto: boolean;
-  /** Has a 3D model in the pack. */
-  model: boolean;
+  /** The pack's model for it: the game's first-person file, its world model, or none (plain block gun). */
+  model: GunModel;
   stability: Stability;
 }
 
@@ -37,7 +39,7 @@ const ORDER = ['vandal', 'phantom', 'spectre', 'stinger', 'bulldog', 'guardian',
   'frenzy', 'shorty', 'bucky', 'judge', 'marshal', 'outlaw', 'operator'];
 
 export const BUILT_IN: Gun = {
-  id: 'rifle', name: 'Rifle', auto: true, model: false,
+  id: 'rifle', name: 'Rifle', auto: true, model: null,
   stability: {
     firingRatePerSecond: 9.75, magazineSize: 25, reloadSeconds: 2.5,
     errorCurve: lines([[0, 0.25], [1, 0.25], [5, 1.5], [25, 3]]), recoveryCurve: lines([[0, 0.025], [6, 0.375]]),
@@ -48,17 +50,20 @@ export const BUILT_IN: Gun = {
 };
 
 interface PackFile {
-  guns: Record<string, { name: string; model: boolean; stability: Stability }>;
+  guns: Record<string, { name: string; model: unknown; stability: Stability }>;
   hitSounds?: string[];
   range?: Partial<RangeArt>;
 }
+
+/** Older packs (version 1) held converted models that newer imports remove: treat those as none. */
+const modelOf = (m: unknown): GunModel => (m === 'view' || m === 'world' ? m : null);
 
 export function parsePack(raw: unknown): Pack {
   const file = raw as PackFile | null;
   if (!file?.guns || Object.keys(file.guns).length === 0) return { guns: [BUILT_IN], hitSounds: [], range: NO_ART, imported: false };
   const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
   const guns = Object.entries(file.guns)
-    .map(([id, g]) => ({ id, name: g.name, auto: !SEMI.has(id), model: g.model, stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) } }))
+    .map(([id, g]) => ({ id, name: g.name, auto: !SEMI.has(id), model: modelOf(g.model), stability: { ...g.stability, errorCurve: g.stability.errorCurve ?? flat(0) } }))
     .sort((a, b) => rank(a.id) - rank(b.id));
   return { guns, hitSounds: file.hitSounds ?? [], range: { ...NO_ART, ...file.range }, imported: true };
 }

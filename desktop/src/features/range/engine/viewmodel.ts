@@ -1,53 +1,57 @@
-// The gun in your hands: drawn in its own scene over the world, bottom right, with kick and muzzle flash.
+// The gun in your hands: drawn in its own scene over the world, with kick, muzzle flash and a reload dip.
 import * as THREE from 'three';
 
-import { blockGun, gunModel } from '@/features/range/engine/model';
+import { blockGun, fixedHold, worldGun } from '@/features/range/engine/model';
+import { viewGun, type HeldGun } from '@/features/range/engine/viewgun';
 import type { Gun } from '@/features/range/engine/weapons';
 
-const REST = new THREE.Vector3(0.16, -0.15, -0.38);
-const ADS = new THREE.Vector3(0, -0.075, -0.3);
-/** Gun length on screen, metres in the viewmodel scene. */
-const LENGTH = 0.62;
+function holdGun(gun: Gun): Promise<HeldGun> {
+  const fallback = () => fixedHold(blockGun());
+  if (gun.model === 'view') return viewGun(gun.id).catch(fallback);
+  if (gun.model === 'world') return worldGun(gun.id).catch(fallback);
+  return Promise.resolve(fallback());
+}
+
+const muzzleAt = new THREE.Vector3();
 
 export class Viewmodel {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(68, 1, 0.01, 10);
+  readonly camera = new THREE.PerspectiveCamera(68, 1, 0.01, 20);
+  /** Kick and reload motion apply here; the held gun sits inside. */
   private holder = new THREE.Group();
+  private held: HeldGun | null = null;
   private flash: THREE.Mesh;
   private kickZ = 0;
   private kickPitch = 0;
   private flashLeft = 0;
-  private adsBlend = 0;
   private gunId = '';
 
   constructor() {
-    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x30343c, 1.6));
-    const key = new THREE.DirectionalLight(0xffffff, 1.4);
-    key.position.set(1, 2, 1);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 1.7));
+    const key = new THREE.DirectionalLight(0xfff0d8, 1.3);
+    key.position.set(0.6, 1, 0.8);
     this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9ab6d8, 0.6);
+    fill.position.set(-0.8, 0.2, -0.6);
+    this.scene.add(fill);
     this.scene.add(this.holder);
-    this.holder.position.copy(REST);
     this.flash = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.09, 0.09),
+      new THREE.PlaneGeometry(0.07, 0.07),
       new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     this.flash.visible = false;
-    this.holder.add(this.flash);
+    this.scene.add(this.flash);
   }
 
   async setGun(gun: Gun): Promise<void> {
     this.gunId = gun.id;
-    const model = gun.model ? await gunModel(gun.id).then((m) => m.clone(), () => blockGun()) : blockGun();
+    const held = await holdGun(gun);
     if (this.gunId !== gun.id) return;
-    for (const c of [...this.holder.children]) if (c !== this.flash) this.holder.remove(c);
-    const box = new THREE.Box3().setFromObject(model);
-    const size = box.getSize(new THREE.Vector3());
-    const s = LENGTH / Math.max(size.z, 1e-3);
-    model.scale.setScalar(s);
-    const center = box.getCenter(new THREE.Vector3()).multiplyScalar(s);
-    model.position.set(-center.x, -center.y, -center.z);
-    this.holder.add(model);
-    this.flash.position.set(0, (box.max.y - box.min.y) * s * 0.15, -LENGTH / 2 - 0.03);
+    if (this.held) this.holder.remove(this.held.object);
+    this.held = held;
+    this.holder.add(held.object);
+    this.camera.fov = held.fov;
+    this.camera.updateProjectionMatrix();
   }
 
   resize(aspect: number): void {
@@ -56,8 +60,8 @@ export class Viewmodel {
   }
 
   shoot(): void {
-    this.kickZ = 0.045;
-    this.kickPitch = 0.06;
+    this.kickZ = 0.03;
+    this.kickPitch = 0.045;
     this.flashLeft = 0.04;
     this.flash.rotation.z = Math.random() * Math.PI;
   }
@@ -68,13 +72,16 @@ export class Viewmodel {
     this.kickZ *= k;
     this.kickPitch *= k;
     this.flashLeft -= dt;
-    this.adsBlend = ads;
-    this.flash.visible = this.flashLeft > 0;
+    this.held?.setAds(ads);
     this.holder.visible = !hidden;
-    this.holder.position.lerpVectors(REST, ADS, this.adsBlend);
-    this.holder.position.z += this.kickZ;
-    this.holder.position.y -= reloading ? 0.12 : 0;
-    this.holder.rotation.set(this.kickPitch + (reloading ? -0.5 : 0), 0, reloading ? 0.3 : 0);
+    this.holder.position.set(0, reloading ? -0.1 : 0, this.kickZ);
+    this.holder.rotation.set(this.kickPitch + (reloading ? -0.45 : 0), 0, reloading ? 0.25 : 0);
+    const muzzle = this.held?.muzzle;
+    this.flash.visible = !hidden && this.flashLeft > 0 && Boolean(muzzle);
+    if (this.flash.visible && muzzle) {
+      this.holder.updateMatrixWorld();
+      this.flash.position.copy(muzzle.getWorldPosition(muzzleAt));
+    }
   }
 
   render(renderer: THREE.WebGLRenderer): void {

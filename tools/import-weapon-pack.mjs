@@ -3,8 +3,9 @@
 //
 // Usage: node tools/import-weapon-pack.mjs [path\to\openvaim-tauri]
 // Output: %APPDATA%\local.aimcoach.desktop\weapon-pack\
-//   weapons.json            { guns: { id: { name, runSpeed, hasAds, stability } } }
-//   models\<id>.json/.bin   parts with planar float32 positions (cm, Z-up, +X forward), normals, uvs, uint32 indices
+//   weapons.json              { guns: { id: { name, runSpeed, hasAds, model: 'view'|'world'|null, stability } } }
+//   viewmodels\<id>.json/.bin the game's first-person gun files, unchanged (gun mesh, arms rig, animations)
+//   models\<id>.json/.bin     the game's world model files, unchanged (only for guns with no first-person file)
 //   textures\*.png|jpg, sounds\<id>.ogg, sounds\head-N.ogg, sounds\body-N.ogg, sounds\spawn.ogg
 //   range\sky.jpg, range\headshot-*.png   (range art; listed under "range" in weapons.json)
 import fs from 'node:fs';
@@ -37,54 +38,34 @@ async function gunTable() {
   throw new Error('gun table not found in the game scripts');
 }
 
-/** World model (int16 positions, int16 normals, uint16 uvs, uint16 indices) -> float parts. */
-function worldModel(id) {
-  const meta = find('aim-weapons', `${id}.json`);
-  if (!meta) return null;
+/** First of the files that exists, newest site files first. */
+const findFirst = (dir, names) =>
+  ['site', 'base', 'studio'].flatMap((r) => names.map((n) => path.join(WEB, r, dir, n))).find((p) => fs.existsSync(p)) ?? null;
+
+/** Copies a model's .json and .bin unchanged as `<kind>/<id>.json|.bin`, and the textures it names. */
+function copyModel(kind, id, meta, textures) {
   const j = JSON.parse(fs.readFileSync(meta, 'utf8'));
-  const b = fs.readFileSync(meta.replace(/\.json$/, '.bin'));
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const parts = j.parts.filter((p) => p.texture).map((p) => ({
-    name: p.name, texture: p.texture,
-    pos: Float32Array.from({ length: p.verts * 3 }, (_, i) => dv.getInt16(p.pos + i * 2, true) / j.posScale),
-    nrm: Float32Array.from({ length: p.verts * 3 }, (_, i) => dv.getInt16(p.nrm + i * 2, true) / 32767),
-    uv: Float32Array.from({ length: p.verts * 2 }, (_, i) => (dv.getUint16(p.uv + i * 2, true) / 65535) * j.uvMax),
-    idx: Uint32Array.from({ length: p.tris * 3 }, (_, i) => dv.getUint16(p.idx + i * 2, true)),
-  }));
-  return parts;
-}
-
-/** First-person model (only the gun part, bind pose): planar float32 pos, nrm, uv, 8 skin bytes, uint16 indices. */
-function viewModel(file) {
-  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const b = fs.readFileSync(file.replace(/\.json$/, '.bin'));
-  const [start] = j.offsets['gun.mesh'];
-  const { verts: V, tris: T, texture } = j.gun;
-  const f32 = (off, n) => new Float32Array(b.buffer.slice(b.byteOffset + start + off, b.byteOffset + start + off + n * 4));
-  const dv = new DataView(b.buffer, b.byteOffset + start);
-  const idx = Uint32Array.from({ length: T * 3 }, (_, i) => dv.getUint16(V * 40 + i * 2, true));
-  const tex = find('aim-viewmodel', texture) ? texture : null;
-  return [{ name: 'gun', texture: tex, pos: f32(0, V * 3), nrm: f32(V * 12, V * 3), uv: f32(V * 24, V * 2), idx }];
-}
-
-function saveModel(id, parts) {
-  const chunks = [];
-  let offset = 0;
-  const meta = parts.map((p) => {
-    const entry = { name: p.name, texture: p.texture, verts: p.pos.length / 3, tris: p.idx.length / 3 };
-    for (const key of ['pos', 'nrm', 'uv', 'idx']) {
-      entry[key] = offset;
-      chunks.push(Buffer.from(p[key].buffer, p[key].byteOffset, p[key].byteLength));
-      offset += p[key].byteLength;
-    }
-    return entry;
-  });
-  fs.writeFileSync(path.join(OUT, 'models', `${id}.bin`), Buffer.concat(chunks));
-  fs.writeFileSync(path.join(OUT, 'models', `${id}.json`), JSON.stringify({ units: 'cm', up: 'z', forward: 'x', parts: meta }));
-  for (const p of parts) {
-    const src = p.texture && (find('aim-viewmodel', p.texture) ?? find('aim-weapons', p.texture));
-    if (src) fs.copyFileSync(src, path.join(OUT, 'textures', p.texture));
+  fs.copyFileSync(meta, path.join(OUT, kind, `${id}.json`));
+  fs.copyFileSync(meta.replace(/\.json$/, '.bin'), path.join(OUT, kind, `${id}.bin`));
+  for (const t of textures(j).filter(Boolean)) {
+    const src = path.join(path.dirname(meta), t);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(OUT, 'textures', t));
   }
+}
+
+/** The first-person gun file (gun + arms rig + animations), else the world model. Returns which one was copied. */
+function copyGunModel(id) {
+  const view = findFirst('aim-viewmodel', [`${id}.json`, `default-${id}.json`]);
+  if (view) {
+    copyModel('viewmodels', id, view, (j) => [j.gun.texture, j.gun.normalTexture, j.gun.ormTexture, j.gun.emissiveTexture]);
+    return 'view';
+  }
+  const world = findFirst('aim-weapons', [`${id}.json`]);
+  if (world) {
+    copyModel('models', id, world, (j) => j.parts.map((p) => p.texture));
+    return 'world';
+  }
+  return null;
 }
 
 function copySounds(ids) {
@@ -116,18 +97,18 @@ function copyRange() {
 }
 
 if (!fs.existsSync(WEB)) throw new Error(`no game files at ${WEB}`);
-for (const d of ['models', 'textures', 'sounds', 'range']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+// start clean: older imports wrote converted models
+fs.rmSync(path.join(OUT, 'models'), { recursive: true, force: true });
+for (const d of ['models', 'viewmodels', 'textures', 'sounds', 'range']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 const table = await gunTable();
 const guns = {};
 for (const [id, g] of Object.entries(table)) {
   if (!g.canFire || !g.stability) continue;
-  const vm = find('aim-viewmodel', `default-${id}.json`);
-  const parts = worldModel(id) ?? (vm ? viewModel(vm) : null);
-  if (parts) saveModel(id, parts);
-  guns[id] = { name: NAMES[id] ?? id, runSpeed: g.baseRunSpeedMetersPerSecond, hasAds: g.hasAdsPose, model: Boolean(parts), stability: g.stability };
+  guns[id] = { name: NAMES[id] ?? id, runSpeed: g.baseRunSpeedMetersPerSecond, hasAds: g.hasAdsPose, model: copyGunModel(id), stability: g.stability };
 }
 const sounds = copySounds(Object.keys(guns));
 const range = copyRange();
-fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 1, guns, hitSounds: sounds.hits, range }, null, 1));
-console.log(`Imported ${Object.keys(guns).length} guns (${Object.values(guns).filter((g) => g.model).length} with models, ${sounds.guns.length} with sounds) to ${OUT}`);
+fs.writeFileSync(path.join(OUT, 'weapons.json'), JSON.stringify({ version: 2, guns, hitSounds: sounds.hits, range }, null, 1));
+const count = (kind) => Object.values(guns).filter((g) => g.model === kind).length;
+console.log(`Imported ${Object.keys(guns).length} guns (${count('view')} first-person models, ${count('world')} world models, ${sounds.guns.length} with sounds) to ${OUT}`);
 console.log(`Range: sky ${range.sky ?? 'none'}, spawn sound ${range.spawnSound ?? 'none'}, ${range.headshots.length} headshot sprites`);
