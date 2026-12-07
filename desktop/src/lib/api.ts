@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
 import type {
-  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchRow, MatchStats, MatchTotals, PlanDay, Progress, RawDrills, RecorderStatus, RiotSyncReport, RiotView, SavedDrill, SavedTest, SettingsView, Streak, WeekDay,
+  AppSettings, AskStart, ChatTurn, ClipSummary, ClipTotals, CoachReport, DrillId, MatchRow, MatchStats, MatchTotals, PlanDay, Progress, RawDrills, RecorderStatus, RiotSyncReport, RiotView, SavedDrill, SavedTest, SettingsView, Streak, VideoReport, WeekDay,
 } from '@/lib/types';
 
 export const ANALYSIS_PROGRESS = 'analysis-progress';
@@ -36,6 +36,8 @@ export const api = {
   clipTotals: () => invoke<ClipTotals>('clip_totals'),
   analyseClips: () => invoke<number>('analyse_clips'),
   importAnalysisDir: (dir?: string) => invoke<number>('import_analysis_dir', { dir: dir ?? null }),
+  importVideos: (paths: string[]) => invoke<number>('import_videos', { paths }),
+  videoReport: (key: string) => invoke<VideoReport>('video_report', { key }),
 
   matches: (limit: number) => invoke<MatchRow[]>('matches', { limit }),
   matchTotals: () => invoke<MatchTotals>('match_totals'),

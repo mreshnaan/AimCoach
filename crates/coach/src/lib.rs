@@ -8,5 +8,6 @@ pub mod plan;
 pub mod sample;
 pub mod score;
 pub mod text;
+pub mod video;
 
 pub use model::{Skill, Skills, State};

@@ -9,6 +9,7 @@ pub mod range;
 pub mod riot;
 pub mod settings;
 pub mod train;
+pub mod videos;
 
 use chrono::NaiveDate;
 

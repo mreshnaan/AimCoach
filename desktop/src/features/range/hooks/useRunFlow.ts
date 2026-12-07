@@ -35,7 +35,7 @@ export function useRunFlow() {
   // a drill asked for from the Coach or Plan screen
   useEffect(() => {
     const drill = takeDrill();
-    if (drill) play(drill === 'full' ? ASSESSMENT_ID : DRILL_TASK[drill]);
+    if (drill) play(typeof drill === 'object' ? drill.task : drill === 'full' ? ASSESSMENT_ID : DRILL_TASK[drill]);
   }, [takeDrill, play]);
 
   const def = taskDef(taskId);

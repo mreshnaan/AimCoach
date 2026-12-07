@@ -16,10 +16,11 @@ mod state;
 
 use tauri::Manager;
 
-use commands::{ask, clips, coach, matches, plan, progress, range, riot as riot_cmd, settings, train};
+use commands::{ask, clips, coach, matches, plan, progress, range, riot as riot_cmd, settings, train, videos};
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let paths = paths::Paths::resolve(app.handle())?;
             app.manage(state::AppState::open(paths)?);
@@ -43,6 +44,8 @@ fn main() {
             clips::clip_totals,
             clips::analyse_clips,
             clips::import_analysis_dir,
+            clips::import_videos,
+            videos::video_report,
             settings::get_settings,
             settings::set_settings,
             settings::set_api_key,

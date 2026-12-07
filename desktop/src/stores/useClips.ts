@@ -1,4 +1,5 @@
 // Clips screen data: analysed clips, and the progress of a running analysis.
+import { open } from '@tauri-apps/plugin-dialog';
 import { create } from 'zustand';
 
 import { api, errorText } from '@/lib/api';
@@ -16,6 +17,8 @@ interface ClipsState {
   load: () => Promise<void>;
   analyse: () => Promise<void>;
   importExisting: () => Promise<void>;
+  /** Pick video files and analyse them. */
+  importVideos: () => Promise<void>;
   onProgress: (p: AnalysisProgress) => void;
 }
 
@@ -37,6 +40,17 @@ export const useClips = create<ClipsState>()((set, get) => ({
     try {
       const total = await api.analyseClips();
       set(total ? { running: true, progress: null, message: null } : { message: 'No new clips to analyse.' });
+    } catch (e) {
+      set({ message: errorText(e) });
+    }
+  },
+  importVideos: async () => {
+    try {
+      const picked = await open({ multiple: true, title: 'Pick Valorant videos to analyse', filters: [{ name: 'Video', extensions: ['mp4', 'mkv', 'mov'] }] });
+      const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+      if (paths.length === 0) return;
+      const total = await api.importVideos(paths);
+      set({ running: true, progress: null, message: `Analysing ${total} video${total === 1 ? '' : 's'}…` });
     } catch (e) {
       set({ message: errorText(e) });
     }

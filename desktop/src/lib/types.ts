@@ -63,6 +63,18 @@ export interface ClipSummary {
   killerAgent: string | null;
 }
 
+/** One video's report (coach::video). */
+export type FightOutcome = 'won' | 'traded' | 'lost' | 'open';
+export interface Fight {
+  start: number; end: number; shots: number; kills: number; headshots: number; died: boolean; outcome: FightOutcome;
+  moving: number | null; longSpray: boolean; timeToKill: number | null; notes: string[];
+}
+export interface VideoMistake { id: string; title: string; detail: string; fix: string; drills: string[]; weight: number }
+export interface Habits { moving: number | null; movingReadings: number; spraying: number | null; sprayReadings: number }
+export interface VideoReport {
+  duration: number; kills: number; headshots: number; deaths: number; shots: number; habits: Habits; fights: Fight[]; mistakes: VideoMistake[];
+}
+
 export interface AnalysisProgress { done: number; total: number; clip: string; error: string | null; finished: boolean }
 
 export type ClipSource = 'outplayed' | 'recorder';

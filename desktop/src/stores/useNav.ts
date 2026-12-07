@@ -6,7 +6,8 @@ import type { DrillId } from '@/lib/types';
 
 export const TAB_IDS = ['coach', 'ask', 'train', 'plan', 'progress', 'matches', 'clips', 'settings'] as const;
 export type TabId = (typeof TAB_IDS)[number];
-export type DrillRequest = DrillId | 'full';
+/** A coach drill, the full assessment, or any range task by id. */
+export type DrillRequest = DrillId | 'full' | { task: string };
 
 interface NavState {
   tab: TabId;

@@ -1,4 +1,4 @@
-//! Clips screen: analysed clips, analysing new ones in the background, importing saved results.
+//! Clips screen: analysed clips, analysing new ones (or videos you pick) in the background, importing saved results.
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -57,24 +57,41 @@ pub fn clip_totals(app: Tauri<AppState>) -> CmdResult<store::ClipTotals> {
 /// Starts analysing clips that are not in the database yet. Returns how many; progress comes as events.
 #[tauri::command]
 pub fn analyse_clips(handle: AppHandle, app: Tauri<AppState>) -> CmdResult<usize> {
+    exclusive(&app, || {
+        let settings = AppSettings::load(&app.store())?;
+        let known: HashSet<String> = app.store().clips().keys()?.into_iter().collect();
+        let (found, _) = find(&[settings.clip_dir()]);
+        let todo: Vec<PathBuf> = found.into_iter().filter(|c| !known.contains(&clip_key(c))).collect();
+        start(&handle, &app, &settings, todo)
+    })
+}
+
+/// Analyses video files you picked (any name, analysed again if already done). Returns how many.
+#[tauri::command]
+pub fn import_videos(handle: AppHandle, app: Tauri<AppState>, paths: Vec<String>) -> CmdResult<usize> {
+    let todo: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).filter(|p| p.is_file()).collect();
+    if todo.is_empty() {
+        return Err(anyhow::anyhow!("none of those files could be found").into());
+    }
+    exclusive(&app, || start(&handle, &app, &AppSettings::load(&app.store())?, todo))
+}
+
+/// Runs `go` unless an analysis is already running; keeps the flag set only if it started one.
+fn exclusive(app: &AppState, go: impl FnOnce() -> CmdResult<usize>) -> CmdResult<usize> {
     if app.analysing.swap(true, Ordering::SeqCst) {
         return Err(anyhow::anyhow!("analysis is already running").into());
     }
-    let started = start_analysis(&handle, &app);
+    let started = go();
     if !matches!(started, Ok(n) if n > 0) {
         app.analysing.store(false, Ordering::SeqCst);
     }
     started
 }
 
-fn start_analysis(handle: &AppHandle, app: &AppState) -> CmdResult<usize> {
-    let settings = AppSettings::load(&app.store())?;
+fn start(handle: &AppHandle, app: &AppState, settings: &AppSettings, todo: Vec<PathBuf>) -> CmdResult<usize> {
     if settings.player_name.trim().is_empty() {
         return Err(anyhow::anyhow!("set your Riot name in Settings first").into());
     }
-    let known: HashSet<String> = app.store().clips().keys()?.into_iter().collect();
-    let (found, _) = find(&[settings.clip_dir()]);
-    let todo: Vec<PathBuf> = found.into_iter().filter(|c| !known.contains(&clip_key(c))).collect();
     let total = todo.len();
     if total == 0 {
         return Ok(0);

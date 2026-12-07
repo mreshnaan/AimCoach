@@ -52,6 +52,13 @@ impl Clips<'_> {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The analyser's full result for one clip, or None.
+    pub fn json(&self, key: &str) -> Result<Option<String>> {
+        let mut stmt = self.0.prepare("SELECT json FROM clips WHERE key = ?1")?;
+        let mut rows = stmt.query_map([key], |r| r.get(0))?;
+        Ok(rows.next().transpose()?)
+    }
+
     pub fn keys(&self) -> Result<Vec<String>> {
         let mut stmt = self.0.prepare("SELECT key FROM clips")?;
         let rows = stmt.query_map([], |r| r.get(0))?;

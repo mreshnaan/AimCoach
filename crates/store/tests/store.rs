@@ -87,6 +87,8 @@ fn upserting_a_clip_key_twice_keeps_one_row() {
     assert_eq!((t.clips, t.kills, t.headshots, t.deaths, t.shots), (2, 3, 2, 2, 18));
     let first = store.clips().list(10).unwrap().into_iter().find(|c| c.key.starts_with("Valorant_12-1")).unwrap();
     assert_eq!(first, clip("Valorant_12-1-2026_20-0-0-0", 3));
+    assert_eq!(store.clips().json("Valorant_12-1-2026_20-0-0-0").unwrap(), Some(first.json));
+    assert_eq!(store.clips().json("nope").unwrap(), None);
 }
 
 #[test]

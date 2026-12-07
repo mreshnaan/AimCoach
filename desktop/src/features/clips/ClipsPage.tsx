@@ -1,21 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Panel } from '@/components/Panel';
 import { StatTile } from '@/components/StatTile';
 import { AnalysePanel } from '@/features/clips/AnalysePanel';
 import { ClipTable } from '@/features/clips/ClipTable';
+import { VideoReportView } from '@/features/clips/VideoReportView';
 import { useTauriEvent } from '@/hooks/useTauriEvent';
 import { ANALYSIS_PROGRESS } from '@/lib/api';
 import { pct, thousands } from '@/lib/format';
-import type { AnalysisProgress } from '@/lib/types';
+import type { AnalysisProgress, ClipSummary } from '@/lib/types';
 import { useClips } from '@/stores/useClips';
 
 export function ClipsPage() {
-  const { clips, totals, progress, running, message, load, analyse, importExisting, onProgress } = useClips();
+  const { clips, totals, progress, running, message, load, analyse, importExisting, importVideos, onProgress } = useClips();
+  const [open, setOpen] = useState<ClipSummary | null>(null);
   useEffect(() => {
     load();
   }, [load]);
   useTauriEvent<AnalysisProgress>(ANALYSIS_PROGRESS, onProgress);
+
+  if (open) return <VideoReportView clip={open} onBack={() => setOpen(null)} />;
 
   const list = clips ?? [];
   const t = totals ?? { clips: 0, kills: 0, headshots: 0, deaths: 0, shots: 0 };
@@ -32,10 +36,10 @@ export function ClipsPage() {
       </div>
       <Panel className="mt-5">
         <AnalysePanel running={running} progress={progress} message={message} empty={totals !== null && t.clips === 0}
-          onAnalyse={analyse} onImport={importExisting} />
+          onAnalyse={analyse} onImport={importExisting} onImportVideos={importVideos} />
       </Panel>
       <Panel className="mt-5">
-        <ClipTable clips={list} total={t.clips} />
+        <ClipTable clips={list} total={t.clips} onOpen={setOpen} />
       </Panel>
     </>
   );
