@@ -1,4 +1,4 @@
-// Peek: a ball dummy steps out from behind a pillar; measures reaction time, headshots and crosshair height.
+// Peek: a plain humanoid bot steps out from behind a pillar; measures reaction time, headshots and crosshair height.
 import * as THREE from 'three';
 
 import { EYE_HEIGHT } from '@/features/range/engine/scene';
@@ -11,6 +11,11 @@ const PILLAR_X = 3.2;
 const HEAD_R = 0.13;
 const SLIDE = 0.11;
 const VISIBLE = 1.1;
+/** The bot colour, body radius and height, and where its hidden body hit spheres sit. */
+const BOT_COLOR = 0xff4655;
+const BODY_R = 0.22;
+const BODY_TOP = 1.42;
+const BODY_HITS = [0.25, 0.62, 0.98, 1.26];
 /** Tag on head targets (the engine plays the headshot sound for these). */
 export const HEAD = 1;
 
@@ -18,6 +23,7 @@ export class PeekTask implements Task {
   readonly seconds = 120;
   private pillars: THREE.Mesh[] = [];
   private parts: Target[] = [];
+  private figure: THREE.Mesh | null = null;
   private showAt = 1.2;
   private shownAt = -1;
   private side = 1;
@@ -50,11 +56,16 @@ export class PeekTask implements Task {
     const vx = -this.side * (0.9 / SLIDE);
     const v = new THREE.Vector3(vx, 0, 0);
     const z = -DIST;
+    // a plain humanoid (the game's non-model bot body): head ball + body capsule; the body is hit-tested with
+    // hidden spheres along the capsule
     this.parts = [
-      ctx.targets.spawn(new THREE.Vector3(x, EYE_HEIGHT, z), HEAD_R, ctx.now, { velocity: v.clone(), color: 0xff5a5f, tag: HEAD }),
-      ctx.targets.spawn(new THREE.Vector3(x, EYE_HEIGHT - 0.42, z), 0.27, ctx.now, { velocity: v.clone(), color: 0xd94a50 }),
-      ctx.targets.spawn(new THREE.Vector3(x, EYE_HEIGHT - 0.9, z), 0.27, ctx.now, { velocity: v.clone(), color: 0xd94a50 }),
+      ctx.targets.spawn(new THREE.Vector3(x, EYE_HEIGHT, z), HEAD_R, ctx.now, { velocity: v.clone(), color: BOT_COLOR, tag: HEAD }),
+      ...BODY_HITS.map((y) => ctx.targets.spawn(new THREE.Vector3(x, y, z), BODY_R, ctx.now, { velocity: v.clone(), hidden: true })),
     ];
+    this.figure ??= new THREE.Mesh(new THREE.CapsuleGeometry(BODY_R, BODY_TOP - 2 * BODY_R, 6, 16),
+      new THREE.MeshStandardMaterial({ color: BOT_COLOR, roughness: 0.6 }));
+    this.figure.position.set(x, BODY_TOP / 2, z);
+    ctx.scene.add(this.figure);
     this.shownAt = ctx.now;
     this.peeks++;
     // + = crosshair below the head when the enemy appears (the coach's sign)
@@ -64,6 +75,7 @@ export class PeekTask implements Task {
 
   private hide(ctx: Ctx): void {
     for (const p of this.parts) ctx.targets.remove(p);
+    this.figure?.removeFromParent();
     this.parts = [];
     this.shownAt = -1;
     this.showAt = ctx.now + 0.9 + ctx.rand() * 1.4;
@@ -78,6 +90,7 @@ export class PeekTask implements Task {
     }
     const age = ctx.now - this.shownAt;
     if (age >= SLIDE) for (const p of this.parts) p.velocity.set(0, 0, 0);
+    if (this.figure && this.parts[0]) this.figure.position.x = this.parts[0].mesh.position.x;
     if (age > VISIBLE) this.hide(ctx);
     return true;
   }
@@ -101,6 +114,7 @@ export class PeekTask implements Task {
   dispose(): void {
     for (const p of this.pillars) p.removeFromParent();
     this.pillars = [];
+    this.figure?.removeFromParent();
   }
 
   stats() {

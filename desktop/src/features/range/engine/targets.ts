@@ -53,10 +53,12 @@ export class Targets {
     return m;
   }
 
-  spawn(pos: THREE.Vector3, radius: number, now: number, opts: { velocity?: THREE.Vector3; color?: number; tag?: number } = {}): Target {
+  spawn(pos: THREE.Vector3, radius: number, now: number, opts: { velocity?: THREE.Vector3; color?: number; tag?: number; hidden?: boolean } = {}): Target {
     const mesh = new THREE.Mesh(this.geo, this.material(opts.color ?? this.ball));
     mesh.position.copy(pos);
     mesh.scale.setScalar(radius);
+    // hidden: hit-tested but not drawn (part of a larger shape)
+    mesh.visible = !opts.hidden;
     this.scene.add(mesh);
     const t: Target = { id: this.next++, mesh, radius, velocity: opts.velocity ?? new THREE.Vector3(), spawnedAt: now, tag: opts.tag ?? 0 };
     this.list.push(t);
