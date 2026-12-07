@@ -78,8 +78,8 @@ target\release\aimcoach-analyze audit      # check results for misreads
 - [x] Built-in recorder: auto start/stop with Valorant, NVENC/AMF/QSV/x264, analysed then deleted, matches kept
 - [x] Riot Client stats (optional): match history, ADR, rank, win/loss, fight timeline
 - [ ] Split a recorded session into single matches using the Riot match times
-- [ ] Fight analysis: crosshair placement, misses, reaction time, moving while shooting
-- [ ] Per-fight report in the app
+- [x] Import any video; per-video report: fights, moving/spraying while shooting, top mistakes with range drills
+- [ ] Fight analysis from the picture: crosshair placement, reaction time
 
 ## Rules this project keeps
 
