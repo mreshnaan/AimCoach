@@ -9,7 +9,7 @@ import { MatchesPage } from '@/features/matches/MatchesPage';
 import { PlanPage } from '@/features/plan/PlanPage';
 import { ProgressPage } from '@/features/progress/ProgressPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
-import { TrainPage } from '@/features/train/TrainPage';
+import { RangePage } from '@/features/range/RangePage';
 import { useNav, type TabId } from '@/stores/useNav';
 
 const TABS = [
@@ -26,7 +26,7 @@ const TABS = [
 const PAGES: Record<TabId, () => ReactNode> = {
   coach: () => <CoachPage />,
   ask: () => <AskPage />,
-  train: () => <TrainPage />,
+  train: () => <RangePage />,
   plan: () => <PlanPage />,
   progress: () => <ProgressPage />,
   matches: () => <MatchesPage />,

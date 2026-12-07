@@ -1,4 +1,4 @@
-import { drillDetail, drillRecord, testChange } from '@/features/train/resultText';
+import { drillDetail, drillRecord, testChange } from '@/features/range/resultText';
 import type { SavedTest } from '@/lib/types';
 
 const gold = { min: 500, name: 'Gold', colour: '#d19a1a' };

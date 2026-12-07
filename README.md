@@ -8,7 +8,7 @@ Personal Valorant aim coach for Windows. It measures your aim with built-in dril
 |---|---|
 | Coach | Aim score and rank, your biggest mistakes and how to fix them, your Valorant match stats |
 | Ask coach | Chat with Claude about your own numbers and routine (your Claude API key; written advice without one) |
-| Train | Four aim drills (Flick, Precision, Tracking, Peek) and the full assessment |
+| Train | 3D aim range: ball tasks (flick, precision, tracking, peek, spray control) with real guns and recoil, and the coach assessment |
 | Plan | Today's training blocks, the week, your streak |
 | Progress | Aim score over time, history, personal bests, Aim Lab log |
 | Matches | Full matches from the built-in recorder (kept for good, video deleted after analysis), optional Riot Client stats |
@@ -58,6 +58,13 @@ cargo test --workspace              # Rust tests (from the repo root)
 
 Needs: Rust 1.92+, Node 18+, FFmpeg.
 
+Weapon pack for the range (gun models, sounds, recoil data), imported once from a local openvaim-tauri folder into
+`%APPDATA%\local.aimcoach.desktop\weapon-pack\`. Nothing from it is committed or bundled; without it the range uses one built-in rifle.
+
+```
+node tools/import-weapon-pack.mjs [path\to\openvaim-tauri]
+```
+
 Analyser CLI, for checking results on a folder of clips:
 
 ```
@@ -68,7 +75,7 @@ target\release\aimcoach-analyze audit      # check results for misreads
 
 ## Status
 
-- [x] Desktop app: coach, drills, plan, progress, AI coach, clips, settings
+- [x] Desktop app: coach, 3D aim range, plan, progress, AI coach, clips, settings
 - [x] Clip analyser (Rust): tested on 421 Outplayed clips, within 1% of the original Python analyser
 - [x] Built-in recorder: auto start/stop with Valorant, NVENC/AMF/QSV/x264, analysed then deleted, matches kept
 - [x] Riot Client stats (optional): match history, ADR, rank, win/loss, fight timeline
