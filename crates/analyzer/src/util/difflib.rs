@@ -34,9 +34,9 @@ fn longest_match(a: &[char], b2j: &HashMap<char, Vec<usize>>, alo: usize, ahi: u
     -> (usize, usize, usize) {
     let (mut besti, mut bestj, mut best) = (alo, blo, 0);
     let mut j2len: HashMap<usize, usize> = HashMap::new();
-    for i in alo..ahi {
+    for (i, c) in a.iter().enumerate().take(ahi).skip(alo) {
         let mut next = HashMap::new();
-        for &j in b2j.get(&a[i]).map(Vec::as_slice).unwrap_or(&[]) {
+        for &j in b2j.get(c).map(Vec::as_slice).unwrap_or(&[]) {
             if j < blo {
                 continue;
             }

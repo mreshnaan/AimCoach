@@ -4,10 +4,13 @@ use crate::readers::same_name;
 
 const T_TOL: f64 = 0.35; // a little over 3 sampled frames
 
+/// (time, other player's name) per kill or death.
+type Events = Vec<(f64, String)>;
+
 /// Differences that matter for coaching: kills, deaths (who and when) and the death screen's agent.
 pub fn compare(reference: &ClipResult, candidate: &ClipResult) -> Vec<String> {
     let mut diffs = vec![];
-    let events = |r: &ClipResult| -> (Vec<(f64, String)>, Vec<(f64, String)>) {
+    let events = |r: &ClipResult| -> (Events, Events) {
         (r.kills.iter().map(|k| (k.t, k.victim.clone())).collect(),
          r.deaths.iter().map(|d| (d.t, d.killer.clone().unwrap_or_default())).collect())
     };

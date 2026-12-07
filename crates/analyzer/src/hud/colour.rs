@@ -59,7 +59,7 @@ pub fn has_red_bar(img: &Bgr) -> bool {
 /// (ally, enemy) pixel masks of kill feed bar colours. Ally bars are teal and paler than the red enemy
 /// bars (your own row and each bar's light end reach saturation ~45), so saturation is kept low.
 pub(crate) fn team_masks(img: &Bgr) -> (Vec<bool>, Vec<bool>) {
-    img.to_hsv().data.chunks_exact(3)
+    img.to_hsv().data.as_chunks::<3>().0.iter()
         .map(|p| {
             let bar = p[1] > 40 && p[2] > 90;
             (bar && (70..=95).contains(&p[0]), bar && (p[0] <= 10 || p[0] >= 170))

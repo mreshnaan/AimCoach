@@ -35,7 +35,7 @@ impl Bgr {
         let rgb = ::image::open(path).with_context(|| format!("open {}", path.display()))?.to_rgb8();
         let (w, h) = (rgb.width() as usize, rgb.height() as usize);
         let mut data = rgb.into_raw();
-        for p in data.chunks_exact_mut(3) {
+        for p in data.as_chunks_mut::<3>().0 {
             p.swap(0, 2);
         }
         Ok(Bgr { w, h, data })
@@ -67,7 +67,7 @@ impl Bgr {
     pub fn to_hsv(&self) -> Bgr {
         const SHIFT: i32 = 12;
         let mut data = Vec::with_capacity(self.data.len());
-        for p in self.data.chunks_exact(3) {
+        for p in self.data.as_chunks::<3>().0 {
             let (b, g, r) = (p[0] as i32, p[1] as i32, p[2] as i32);
             let v = b.max(g).max(r);
             let diff = v - b.min(g).min(r);
@@ -98,7 +98,7 @@ impl Bgr {
     pub fn pad_vertical(&self, pad: usize) -> Bgr {
         let mut data = vec![0; pad * self.w * 3];
         data.extend_from_slice(&self.data);
-        data.extend(std::iter::repeat(0).take(pad * self.w * 3));
+        data.extend(std::iter::repeat_n(0, pad * self.w * 3));
         Bgr { w: self.w, h: self.h + 2 * pad, data }
     }
 
@@ -107,7 +107,7 @@ impl Bgr {
     }
 
     pub fn channel(&self, c: usize) -> Gray {
-        Gray { w: self.w, h: self.h, data: self.data.chunks_exact(3).map(|p| p[c]).collect() }
+        Gray { w: self.w, h: self.h, data: self.data.as_chunks::<3>().0.iter().map(|p| p[c]).collect() }
     }
 }
 
@@ -132,7 +132,7 @@ impl Gray {
 
 /// cv2.inRange on an HSV image: 255 where every channel is within [lo, hi].
 pub fn in_range(hsv: &Bgr, lo: [u8; 3], hi: [u8; 3]) -> Gray {
-    let data = hsv.data.chunks_exact(3)
+    let data = hsv.data.as_chunks::<3>().0.iter()
         .map(|p| if (0..3).all(|c| p[c] >= lo[c] && p[c] <= hi[c]) { 255 } else { 0 })
         .collect();
     Gray { w: hsv.w, h: hsv.h, data }

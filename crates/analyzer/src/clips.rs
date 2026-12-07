@@ -103,7 +103,7 @@ mod tests {
         std::fs::write(dir.join("Valorant/Valorant_12-07-2026_1-2-3-0.mp4"), b"").unwrap();
         std::fs::write(dir.join("Recently Deleted/abc_Valorant_12-07-2026_1-2-3-0.mp4"), b"").unwrap();
         std::fs::write(dir.join("Recently Deleted/abc_Deadlock_12-07-2026_1-2-3-0.mp4"), b"").unwrap();
-        let (found, skipped) = find(&[dir.clone()]);
+        let (found, skipped) = find(std::slice::from_ref(&dir));
         assert_eq!(found.len(), 1);
         assert!(!found[0].to_string_lossy().contains("Recently Deleted"));
         assert_eq!(skipped, 1);

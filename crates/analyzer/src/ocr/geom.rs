@@ -63,7 +63,7 @@ pub fn min_area_rect(points: &[Pt]) -> (Quad, f64, f64) {
             (umin, umax, vmin, vmax) = (umin.min(pu), umax.max(pu), vmin.min(pv), vmax.max(pv));
         }
         let area = (umax - umin) * (vmax - vmin);
-        if best.map_or(true, |b| area < b.0) {
+        if best.is_none_or(|b| area < b.0) {
             let at = |s: f64, t: f64| (s * u.0 + t * v.0, s * u.1 + t * v.1);
             best = Some((area, [at(umin, vmin), at(umax, vmin), at(umax, vmax), at(umin, vmax)], umax - umin, vmax - vmin));
         }

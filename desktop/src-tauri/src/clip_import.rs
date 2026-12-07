@@ -52,7 +52,7 @@ mod tests {
             r#"{"file":"Valorant_12-07-2026_20-15-3-120.mp4","duration":10.0}"#).unwrap();
         std::fs::write(dir.join("broken.json"), "{").unwrap();
         let store = Store::open_in_memory().unwrap();
-        assert_eq!(import_existing(&store, &dir).unwrap() >= 1, true);
+        assert!(import_existing(&store, &dir).unwrap() >= 1);
         assert_eq!(import_existing(&store, &dir).unwrap(), 0); // already has clips
         std::fs::remove_dir_all(&dir).unwrap();
     }

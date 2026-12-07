@@ -56,7 +56,7 @@ fn killer(items: &[Item], header_y: f64) -> Option<String> {
     for (t, x, y) in items {
         let candidate = *y < header_y && *x < KILLER_MAX_X && is_name(t) && !t.to_uppercase().contains("KILLED")
             && !HEADER.is_match(t);
-        if candidate && best.map_or(true, |(_, by)| *y > by) {
+        if candidate && best.is_none_or(|(_, by)| *y > by) {
             best = Some((t, *y));
         }
     }

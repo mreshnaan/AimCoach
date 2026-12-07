@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use analyzer::hud;
 use analyzer::image::Bgr;
@@ -11,7 +11,7 @@ pub fn fixtures() -> (PathBuf, Value) {
     (dir, v)
 }
 
-fn load(dir: &PathBuf, case: &Value, region: &str) -> Bgr {
+fn load(dir: &Path, case: &Value, region: &str) -> Bgr {
     Bgr::load_png(&dir.join("crops").join(case["crops"][region].as_str().unwrap())).unwrap()
 }
 

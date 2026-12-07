@@ -45,7 +45,7 @@ impl Detector {
         }
         let small = img.resize_linear(rw, rh);
         let mut input = vec![0f32; 3 * rw * rh];
-        for (i, p) in small.data.chunks_exact(3).enumerate() {
+        for (i, p) in small.data.as_chunks::<3>().0.iter().enumerate() {
             for c in 0..3 {
                 input[c * rw * rh + i] = (p[c] as f32 / 255.0 - 0.5) / 0.5;
             }
