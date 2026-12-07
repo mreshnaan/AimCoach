@@ -6,6 +6,18 @@ use tauri::State as Tauri;
 use crate::error::CmdResult;
 use crate::state::AppState;
 
+/// The newest clips the coach looks at together.
+const EVIDENCE_CLIPS: usize = 300;
+
+/// All analysed clips (the newest few hundred) as one report, or None when there are none.
+pub(crate) fn all_clips(store: &store::Store) -> anyhow::Result<Option<VideoReport>> {
+    let timelines: Vec<Timeline> = store.clips().list(EVIDENCE_CLIPS)?.iter()
+        .filter_map(|c| serde_json::from_str::<ClipResult>(&c.json).ok())
+        .map(|r| timeline(&r))
+        .collect();
+    Ok((!timelines.is_empty()).then(|| video::combined(&timelines)))
+}
+
 #[tauri::command]
 pub fn video_report(app: Tauri<AppState>, key: String) -> CmdResult<VideoReport> {
     let json = app.store().clips().json(&key)?.ok_or_else(|| anyhow::anyhow!("no analysed video {key:?}"))?;
@@ -14,7 +26,7 @@ pub fn video_report(app: Tauri<AppState>, key: String) -> CmdResult<VideoReport>
 }
 
 /// The analyser's result as the coach's timeline.
-fn timeline(r: &ClipResult) -> Timeline {
+pub(crate) fn timeline(r: &ClipResult) -> Timeline {
     Timeline {
         duration: r.duration,
         kills: r.kills.iter().map(|k| (k.t, k.headshot)).collect(),

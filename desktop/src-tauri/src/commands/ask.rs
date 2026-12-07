@@ -37,15 +37,16 @@ pub fn ask_coach(handle: AppHandle, app: Tauri<AppState>, turns: Vec<ChatTurn>) 
         let store = app.store();
         (store.load_state()?, store.clips().totals()?)
     };
+    let videos = super::videos::all_clips(&app.store())?;
     let day = today();
     let Some(key) = secrets::api_key()? else {
-        return Ok(AskStart { id, advice: Some(advice::written_advice(&state, day)) });
+        return Ok(AskStart { id, advice: Some(advice::written_advice(&state, videos.as_ref(), day)) });
     };
     if app.asking.swap(true, Ordering::SeqCst) {
         return Err(anyhow::anyhow!("the coach is still answering").into());
     }
     app.stop_asking.store(false, Ordering::SeqCst);
-    let body = claude::request_body(context::SYSTEM, &context::student_data(&state, &clips, day), &turns);
+    let body = claude::request_body(context::SYSTEM, &context::student_data(&state, &clips, videos.as_ref(), day), &turns);
     std::thread::spawn(move || {
         let app = handle.state::<AppState>();
         let send = |text: String, done: bool, error: Option<String>| {

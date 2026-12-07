@@ -1,13 +1,16 @@
-//! The coach's judgement: the latest test's measurements and the match stats -> ranked mistakes (diagnose.js).
+//! The coach's judgement: the latest test's measurements, the match stats and the player's videos -> ranked
+//! mistakes. `diagnose` is the test-based part (diagnose.js); `coach` adds everything else and works without a test.
 mod flick;
 mod matches;
 mod peek;
+mod videos;
 
 use serde::{Deserialize, Serialize};
 
 use crate::model::{Skill, Skills, State};
 use crate::score;
 use crate::text::pct;
+use crate::video::VideoReport;
 
 /// One thing holding the player back. `sev` orders the list (higher = fix first).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -68,6 +71,22 @@ pub fn diagnose(state: &State) -> Vec<Mistake> {
     matches::mistakes(&state.val, &mut found);
     matches::rank_gap(&state.val, score::overall(&test.skills), &mut found);
 
+    let mut out = found.out;
+    out.sort_by(|a, b| b.sev.total_cmp(&a.sev));
+    out
+}
+
+/// Every mistake the coach can find, most important first: from the aim test when there is one, the match
+/// stats, and the analysed videos (`clips`, all of them as one report). Needs no test.
+pub fn coach(state: &State, clips: Option<&VideoReport>) -> Vec<Mistake> {
+    let none = Skills::new();
+    let mut found = Found { skills: state.latest_test().map_or(&none, |t| &t.skills), out: diagnose(state) };
+    if state.latest_test().is_none() {
+        matches::mistakes(&state.val, &mut found);
+    }
+    if let Some(r) = clips {
+        videos::mistakes(r, &mut found);
+    }
     let mut out = found.out;
     out.sort_by(|a, b| b.sev.total_cmp(&a.sev));
     out

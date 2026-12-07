@@ -36,6 +36,8 @@ export interface CoachReport {
   weakest: [Skill, Skill];
   ranks: Rank[];
   fixes: Record<Skill, Fix>;
+  /** Fights in the analysed videos the mistakes were drawn from (0 = no videos). */
+  videoFights: number;
 }
 
 /** What fixes a skill: our drill, Aim Lab tasks, Valorant practice, the coach's cue. */

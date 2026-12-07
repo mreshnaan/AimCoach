@@ -108,6 +108,23 @@ pub fn report(v: &Timeline) -> VideoReport {
     r
 }
 
+/// Many videos as one report: every fight, totals, and habits over all their shots.
+pub fn combined(videos: &[Timeline]) -> VideoReport {
+    let shots: Vec<ShotSample> = videos.iter().flat_map(|v| v.shots.iter().cloned()).collect();
+    let mut r = VideoReport {
+        duration: videos.iter().map(|v| v.duration).sum(),
+        kills: videos.iter().map(|v| v.kills.len() as u32).sum(),
+        headshots: videos.iter().map(|v| v.kills.iter().filter(|k| k.1).count() as u32).sum(),
+        deaths: videos.iter().map(|v| v.deaths.len() as u32).sum(),
+        shots: shots.iter().map(|s| s.count.max(0)).sum(),
+        habits: habits(&shots),
+        fights: videos.iter().flat_map(fights).collect(),
+        mistakes: vec![],
+    };
+    r.mistakes = mistakes::find(&r);
+    r
+}
+
 fn fights(v: &Timeline) -> Vec<Fight> {
     let mut events: Vec<(f64, Event)> = v.shots.iter().enumerate().filter(|(_, s)| s.count > 0).map(|(i, s)| (s.t, Event::Shot(i))).collect();
     events.extend(v.kills.iter().map(|&(t, hs)| (t, Event::Kill(hs))));
